@@ -15,7 +15,7 @@
   }
   * { box-sizing: border-box }
   body { margin: 0 }
-  button, input, select { font: inherit; color: inherit }
+  button, input, select, textarea { font: inherit; color: inherit }
   button, select, label:has(input[type=checkbox]) { cursor: pointer }
   button { border: 0; background: transparent }
   button:disabled, select:disabled { cursor: default; opacity: .45 }
@@ -42,10 +42,10 @@
   .searchbox::after { content: ""; position: absolute; left: 26px; top: 27px; width: 6px; height: 1.8px; background: var(--muted); transform: rotate(48deg); pointer-events: none }
   .searchbox input, select, .edit-input { width: 100%; border: 1px solid #b9c6b7; padding: 9px 10px; min-height: 42px; border-radius: 8px; background: var(--card); font-size: .89rem }
   .searchbox input { min-height: 45px; padding-left: 39px }
-  input::placeholder { color: #61786a; opacity: 1 }
+  input::placeholder, textarea::placeholder { color: #61786a; opacity: 1 }
   .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin: 15px 0 10px }
   .field-label, .filter-fields label { font-size: .79rem; font-weight: 650; display: block }
-  .field-label > input, .field-label > select, .filter-fields select { margin-top: 6px }
+  .field-label > .edit-input, .field-label > select, .filter-fields select { margin-top: 6px }
   .field-filter { gap: 9px; min-height: 36px; font-size: .88rem }
   .checks { display: flex; flex-wrap: wrap; gap: 0 15px }
   input[type=checkbox] { accent-color: var(--deep); width: 16px; height: 16px; flex: 0 0 auto; margin: 0 }
@@ -79,6 +79,9 @@
   .availability { margin: 18px 0 0; padding: 15px 18px; background: #e9efdF; border: 1px solid #cad6c1; border-radius: 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px }
   .availability dt { font-size: .78rem; font-weight: 650; color: #47624e }
   .availability dd { margin: 4px 0 0; font-size: .95rem; line-height: 1.35 }
+  .draft-comments { margin-top: 18px; padding: 2px 0 2px 15px; border-left: 3px solid var(--accent) }
+  .draft-comments h3 { margin: 0; font-size: .8rem; color: var(--muted) }
+  .draft-comments p { margin: 5px 0 0; font-size: .95rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere }
   .artwork { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: clamp(10px,1.6vw,24px) }
   .art-tile { margin: 0; min-width: 0; border: 1px solid #c6d1c1; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; background: var(--card) }
   .tile-head { order: 2; padding: 13px 16px; border-top: 1px solid #c6d1c1; font: 500 1.08rem/1.15 var(--serif) }
@@ -96,6 +99,9 @@
   dialog { width: min(460px,calc(100% - 32px)); max-height: calc(100dvh - 32px); border: 1px solid var(--line); padding: 0; color: var(--ink); border-radius: 15px; background: var(--card); box-shadow: 0 15px 70px #142e2440 }
   dialog::backdrop { background: #172e22aa }
   .dialog-inner { padding: 24px; display: grid; gap: 18px }
+  .draft-choices { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px }
+  textarea.edit-input { display: block; resize: vertical; line-height: 1.45; min-height: 72px; font-weight: 400 }
+  #draft-availability { margin-top: 3px }
   .dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px }
   .dialog-head h2 { font: 500 1.85rem var(--serif); letter-spacing: -.04em; margin: 0 0 4px }
   .dialog-inner p { margin: 0 }
@@ -120,7 +126,12 @@
     .art-tile { border-radius: 12px } .tile-head { padding: 10px; font-size: .97rem }
     .portrait img { padding: 4px } .brand { font-size: 1.5rem }
   }
-  @media (max-width: 355px) { .layout { padding-inline: 12px } .artwork { gap: 6px } }
+  @media (max-width: 480px), (max-height: 700px) {
+    .dialog-inner { padding: 16px; gap: 12px }
+    .dialog-inner :is(.edit-input, select) { font-size: 1rem }
+    .dialog-actions { padding-top: 12px }
+  }
+  @media (max-width: 355px) { .layout { padding-inline: 12px } .artwork { gap: 6px } .draft-choices { grid-template-columns: minmax(0, 1fr); gap: 10px } }
   @media (max-width: 400px) { .topbar-inner { gap: 10px } .page-label { padding-left: 10px } .export-btn { font-size: .77rem; padding-inline: 9px } }
   @media (prefers-reduced-motion: no-preference) { button, .pet-row { transition: background-color .13s, border-color .13s } }
 </style>
@@ -148,18 +159,24 @@
       <figure class="art-tile illustration"><figcaption class="tile-head">Collection illustration</figcaption><div class="art-mat" id="illustration-mat"></div></figure>
     </div>
     <dl id="availability" class="availability" hidden><div><dt>During the event</dt><dd id="during"></dd></div><div><dt>After the event</dt><dd id="after"></dd></div></dl>
-    <p class="small-note">Pack and rarity selections are planning drafts.</p>
+    <section class="draft-comments" id="comments-section" hidden><h3>Draft comments</h3><p id="pet-comments" dir="auto"></p></section>
+    <p class="small-note">Drafts stay in this browser. Use <strong>Export picks</strong> to share your choices and comments.</p>
   </section>
   <section id="empty-detail" class="detail empty"><h2>No pets to show</h2><p class="small-note" id="empty-reason">The catalog is empty.</p></section>
 </main>
 <dialog id="editor" aria-labelledby="editor-title"><form class="dialog-inner" id="draft-form">
   <div class="dialog-head"><div><h2 id="editor-title">Edit pet draft</h2><p class="small-note" id="source-name"></p></div><button class="round" id="close" type="button" aria-label="Close draft editor">×</button></div>
   <div><label class="field-label">Pet name<input class="edit-input" id="edit-name" type="text" required maxlength="100" autocomplete="off"></label><div class="idea-line" id="name-ideas"></div></div>
-  <label class="field-label">Rarity<select id="edit-rarity"></select></label>
-  <label class="field-label">Home pack<select id="edit-pack"></select></label>
-  <label class="field-filter"><input id="edit-crown" type="checkbox">Include in the Crown Event</label>
-  <p class="small-note" id="draft-availability"></p>
-  <p class="small-note">Drafts are saved in this browser.</p>
+  <div class="draft-choices">
+    <label class="field-label">Rarity<select id="edit-rarity"></select></label>
+    <label class="field-label">Home pack<select id="edit-pack"></select></label>
+  </div>
+  <div>
+    <label class="field-filter"><input id="edit-crown" type="checkbox" aria-describedby="draft-availability">Include in the Crown Event</label>
+    <p class="small-note" id="draft-availability" aria-live="polite"></p>
+  </div>
+  <label class="field-label">Comments (optional)<textarea class="edit-input" id="edit-comments" rows="3" placeholder="Add instructions for this pet…" dir="auto"></textarea></label>
+  <p class="small-note">Drafts stay in this browser. Use <strong>Export picks</strong> to share your comments.</p>
   <div class="dialog-actions"><button class="link-btn" id="revert" type="button" hidden>Restore catalog entry</button><button class="btn" id="cancel" type="button">Cancel</button><button class="btn main" type="submit">Save draft</button></div>
 </form></dialog>
 <div class="sr-only" role="status" id="notice"></div>
@@ -174,13 +191,16 @@
   const source = JSON.parse(byId('catalog-data').textContent);
   const catalog = source.map(item => ({
     ...item, id: String(item.id), name: simple(item.name), rarity: simple(item.rarity),
-    packs: unique(Array.isArray(item.packs) ? item.packs : []), crown: item.crown === true
+    packs: unique(Array.isArray(item.packs) ? item.packs : []), crown: item.crown === true, comments: ''
   }));
   const records = new Map(catalog.map(pet => [pet.id,pet]));
   const storageKey = 'walk-it-pet-viewer.planner-drafts.v1';
   const rarityScore = label => /crown/i.test(label) ? 6 : Number(label.match(/[1-5]/)?.[0] || 10);
   const rarities = unique(catalog.map(pet => pet.rarity)).sort((a,b) => rarityScore(a) - rarityScore(b));
   const packs = unique(catalog.flatMap(pet => pet.packs)).sort((a,b) => a.localeCompare(b));
+  const bothPacks = '__both__';
+  const packLabel = homes => homes.length === 2 ? 'Both packs' : homes[0];
+  const selectedPacks = value => value === bothPacks ? [...packs] : value ? [value] : [];
   let drafts = new Map();
   let matches = [];
   let selected = null;
@@ -189,8 +209,9 @@
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     for (const [id,draft] of saved) {
-      if (records.has(id) && typeof draft?.name === 'string' && draft.name.trim() && typeof draft.rarity === 'string' && Array.isArray(draft.packs) && draft.packs.length <= 1 && typeof draft.crown === 'boolean') {
-        drafts.set(id,{ name: draft.name.trim(), rarity: draft.rarity, packs: unique(draft.packs), crown: draft.crown });
+      if (records.has(id) && typeof draft?.name === 'string' && draft.name.trim() && typeof draft.rarity === 'string' && Array.isArray(draft.packs) && draft.packs.length <= 2 && typeof draft.crown === 'boolean') {
+        drafts.set(id,{ name: draft.name.trim(), rarity: draft.rarity, packs: unique(draft.packs), crown: draft.crown,
+          comments: typeof draft.comments === 'string' ? draft.comments : '' });
       }
     }
   } catch { /* Browser storage is optional for viewing. */ }
@@ -206,6 +227,15 @@
   function fillSelect(select,choices,label) {
     select.replaceChildren(option(label,''), ...choices.map(value => option(value,value)));
   }
+  function fillPacks(select, label, extra = []) {
+    fillSelect(select,unique([...packs,...extra]),label);
+    if (packs.length === 2) select.append(option('Both packs',bothPacks));
+  }
+  function matchesPack(homes,filter) {
+    if (filter === '__unassigned__') return !homes.length;
+    if (filter === bothPacks) return listsEqual(homes,packs);
+    return !filter || homes.includes(filter);
+  }
   function element(tag,className,text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -215,8 +245,8 @@
   function shortId(id) {
     return /^\d+$/.test(id) ? '#' + id.padStart(3,'0') : id;
   }
-  function availability(rarity,pack,inEvent) {
-    const home = pack || 'Home pack unassigned';
+  function availability(rarity,homes,inEvent) {
+    const home = packLabel(homes) || 'Home pack unassigned';
     const during = !inEvent ? home : /crown/i.test(rarity) ? 'Crown Event only' : [home,'Crown Event'].join(' + ');
     return { during, after: home };
   }
@@ -249,9 +279,11 @@
     byId('pet-aliases').hidden = !aliases.length;
     byId('pet-aliases').textContent = aliases.length ? 'Also listed as ' + aliases.join(' · ') : '';
     byId('pet-rarity').textContent = pet.rarity || 'Unassigned';
-    byId('pet-packs').textContent = pet.packs[0] || 'Unassigned';
+    byId('pet-packs').textContent = packLabel(pet.packs) || 'Unassigned';
+    byId('comments-section').hidden = !pet.comments;
+    byId('pet-comments').textContent = pet.comments;
     byId('pet-event').textContent = pet.crown ? 'Included' : 'Outside event';
-    const where = availability(pet.rarity,pet.packs[0],pet.crown);
+    const where = availability(pet.rarity,pet.packs,pet.crown);
     byId('availability').hidden = !pet.crown;
     byId('during').textContent = where.during;
     byId('after').textContent = where.after;
@@ -289,7 +321,7 @@
     const visible = catalog.map(p => current(p.id)).filter(p => {
       const names = [p.name,records.get(p.id).name,...(p.aliases || []),...(p.nameSuggestions || [])].map(fold);
       return (!query || names.some(name => name.includes(query))) && (!rarity || (rarity === '__unassigned__' ? !p.rarity : p.rarity === rarity)) &&
-        (!pack || (pack === '__unassigned__' ? !p.packs.length : p.packs.includes(pack))) && (!crown || p.crown) && (!draftOnly || drafts.has(p.id));
+        matchesPack(p.packs,pack) && (!crown || p.crown) && (!draftOnly || drafts.has(p.id));
     });
     if (query) visible.sort((a,b) => Number(fold(b.name).startsWith(query)) - Number(fold(a.name).startsWith(query)) || a.name.localeCompare(b.name));
     matches = visible.map(p => p.id);
@@ -353,11 +385,16 @@
     return unique([parts.length > 1 ? parts[0] : '', options[seed], options[(seed+5)%options.length],options[(seed+8)%options.length]]).filter(n => n !== pet.name);
   }
   function updateDraftAvailability() {
-    const home = byId('edit-pack').value;
+    const homes = selectedPacks(byId('edit-pack').value);
+    const home = homes.length === 2 ? 'both packs' : homes[0];
     const exclusive = /crown/i.test(byId('edit-rarity').value);
-    const during = exclusive ? 'Available only in the Crown Event while it runs.' : 'The Crown Event overlaps the regular home pack.';
-    const after = home ? 'After the event, find this pet in ' + home + '.' : 'Choose a home pack for after the event.';
-    byId('draft-availability').textContent = byId('edit-crown').checked ? during + ' ' + after : '';
+    let hint = '';
+    if (byId('edit-crown').checked) {
+      if (!home) hint = 'Choose a home pack for after the Crown Event.';
+      else if (exclusive) hint = 'Only in the Crown Event while it runs, then available in ' + home + '.';
+      else hint = 'This pet stays in ' + home + ' during and after the Crown Event.';
+    }
+    byId('draft-availability').textContent = hint;
   }
   function edit() {
     if (selected == null) return;
@@ -369,9 +406,10 @@
     byId('edit-name').setCustomValidity('');
     fillSelect(byId('edit-rarity'), unique([...rarities,pet.rarity]), 'Unassigned');
     byId('edit-rarity').value = pet.rarity;
-    fillSelect(byId('edit-pack'),unique([...packs,...pet.packs]),'Unassigned');
-    byId('edit-pack').value = pet.packs[0] || '';
+    fillPacks(byId('edit-pack'),'Unassigned',pet.packs);
+    byId('edit-pack').value = pet.packs.length === 2 ? bothPacks : pet.packs[0] || '';
     byId('edit-crown').checked = pet.crown;
+    byId('edit-comments').value = pet.comments;
     updateDraftAvailability();
     const ideas = byId('name-ideas');
     ideas.replaceChildren(element('span','','Name ideas'));
@@ -404,15 +442,15 @@
     if (!name) { input.setCustomValidity('Enter a pet name.'); input.reportValidity(); return; }
     const draft = {
       name, rarity: byId('edit-rarity').value, crown: byId('edit-crown').checked,
-      packs: unique([byId('edit-pack').value])
+      packs: selectedPacks(byId('edit-pack').value), comments: byId('edit-comments').value.trim()
     };
     const original = records.get(editing);
-    if (draft.name === original.name && draft.rarity === original.rarity && draft.crown === original.crown && listsEqual(draft.packs,original.packs)) drafts.delete(editing);
+    if (!draft.comments && draft.name === original.name && draft.rarity === original.rarity && draft.crown === original.crown && listsEqual(draft.packs,original.packs)) drafts.delete(editing);
     else drafts.set(editing,draft);
     finishEdit('Draft saved.');
   }
   fillSelect(byId('rarity-filter'),rarities,'All rarities');
-  fillSelect(byId('pack-filter'),packs,'All packs');
+  fillPacks(byId('pack-filter'),'All packs');
   byId('rarity-filter').append(option('Unassigned','__unassigned__'));
   byId('pack-filter').append(option('Unassigned','__unassigned__'));
   for (const id of ['search','rarity-filter','pack-filter','crown-filter','draft-filter']) byId(id).addEventListener(id === 'search' ? 'input' : 'change',render);
@@ -421,7 +459,8 @@
   byId('export').addEventListener('click',() => {
     const pets = catalog.map(original => {
       const pet = current(original.id);
-      return { id: pet.id, num: pet.num ?? null, catalogName: original.name, name: pet.name, rarity: pet.rarity || null, homePack: pet.packs[0] || null, crownEvent: pet.crown, edited: drafts.has(pet.id) };
+      return { id: pet.id, num: pet.num ?? null, catalogName: original.name, name: pet.name, rarity: pet.rarity || null,
+        homePack: packLabel(pet.packs) || null, homePacks: pet.packs, crownEvent: pet.crown, comments: pet.comments, edited: drafts.has(pet.id) };
     });
     const data = JSON.stringify({ version: 1, pets },null,2) + '\n';
     const url = URL.createObjectURL(new Blob([data],{type:'application/json'}));
