@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
 <title>Walk-It · Pet viewer</title>
 <style>
   :root {
@@ -31,6 +32,27 @@
   .page-label { border-left: 1px solid #698076; padding-left: 21px; font-size: .93rem; color: #e2e9dc }
   .export-btn { margin-left: auto; border: 1px solid #839b87; border-radius: 30px; padding: 7px 13px; min-height: 35px; color: #fffbea; font-weight: 600; font-size: .81rem }
   .export-btn:hover { background: #315445 }
+  .share-strip { background: #e8efdf; border-bottom: 1px solid #ccd9c5 }
+  .share-inner { display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; max-width: 1540px; margin: auto; padding: 10px clamp(18px, 4vw, 66px); font-size: .85rem }
+  #sync-state { display: inline-flex; align-items: center; gap: 7px }
+  #sync-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9e772c }
+  #sync-state[data-state=synced]::before { background: #34714d }
+  #sync-state[data-state=error], #editor-error { color: #8c351c }
+  #sync-state[data-state=error]::before { background: currentColor }
+  .share-inner .link-btn { padding-block: 1px }
+  .share-counts { color: #455d4c; margin-left: auto }
+  .share-existing { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; flex-basis: 100%; padding-top: 9px; border-top: 1px solid #c4d3b9 }
+  .share-existing .btn { min-height: 34px; padding: 7px 14px }
+  .review { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr)); margin: -5px 0 18px }
+  .review article { min-width: 0; border: 1px solid #c7d6bf; border-radius: 12px; background: #eff4e8; padding: 13px 16px; overflow-wrap: anywhere }
+  .review #peer-draft { background: #fff2df; border-color: #e9cda8 }
+  .review h3 { margin: 0 0 6px; font-size: .8rem; color: #426047 }
+  #peer-draft h3 { color: #835223 }
+  .review .draft-name { font: 500 1.4rem/1.2 var(--serif) }
+  .review .draft-meta { margin-top: 5px; font-size: .83rem; line-height: 1.45 }
+  .review .draft-note { margin: 9px 0 0; padding-top: 9px; border-top: 1px solid #344a3230; white-space: pre-wrap; font-size: .93rem; line-height: 1.45; max-height: 11rem; overflow: auto }
+  .row-meta .peer-badge { color: #824715; font-weight: 650 }
+  @media (max-width: 720px) { .share-counts { margin-left: 0 } .review { margin: 0 0 14px } }
   .layout { display: grid; grid-template-columns: clamp(235px, 22vw, 306px) minmax(0, 1fr); gap: clamp(20px, 3.4vw, 60px); max-width: 1540px; margin: auto; padding: clamp(22px, 3.1vw, 48px) clamp(18px, 4vw, 66px) 60px }
   .sidebar { min-width: 0 }
   .sidebar h1 { font: 500 2.1rem/1.13 var(--serif); letter-spacing: -.055em; margin: 0 }
@@ -138,12 +160,24 @@
 </head>
 <body>
 <header class="topbar"><div class="topbar-inner"><div class="brand"><span aria-hidden="true" class="brandmark"></span>Walk-It</div><div class="page-label">Pet viewer</div><button id="export" class="export-btn" type="button">Export picks</button></div></header>
+<section class="share-strip" id="sharing" aria-label="Shared drafts" hidden>
+  <div class="share-inner">
+    <strong id="shared-title">Shared viewer</strong>
+    <span role="status" id="sync-state" data-state="loading">Connecting…</span>
+    <button type="button" class="link-btn" id="retry" hidden>Retry</button>
+    <span class="share-counts" id="share-counts"></span>
+    <div class="share-existing" id="local-offer" hidden>
+      <span id="local-info"></span><button class="btn main" type="button" id="bring-local">Share my local drafts</button>
+      <button class="link-btn" id="skip-local" type="button">Keep private</button>
+    </div>
+  </div>
+</section>
 <main class="layout">
   <section class="sidebar" aria-labelledby="catalog-title">
     <div class="sidebar-head"><h1 id="catalog-title">Pet catalog</h1></div>
     <label class="searchbox"><span class="sr-only">Search pet names</span><input id="search" type="search" placeholder="Search pet names" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="roster"></label>
     <div class="filter-fields"><label>Rarity<select id="rarity-filter"></select></label><label>Home pack<select id="pack-filter"></select></label></div>
-    <div class="checks"><label class="field-filter"><input id="crown-filter" type="checkbox">Crown Event</label><label class="field-filter"><input id="draft-filter" type="checkbox">Drafts only</label></div>
+    <div class="checks"><label class="field-filter"><input id="crown-filter" type="checkbox">Crown Event</label><label class="field-filter"><input id="draft-filter" type="checkbox">Drafts only</label><label class="field-filter" id="peer-toggle" hidden><input id="peer-filter" type="checkbox">Friend’s drafts</label></div>
     <div class="count-line"><span id="count" role="status"></span><button type="button" class="link-btn" id="clear" hidden>Clear filters</button></div>
     <div id="roster" class="roster" role="listbox" aria-label="Matching pet names" tabindex="0"></div>
     <p id="no-matches" class="empty" hidden>No matching pets.</p>
@@ -154,13 +188,17 @@
       <div class="detail-actions"><button id="prev" class="round" type="button" aria-label="Previous matching pet">←</button><button id="next" class="round" type="button" aria-label="Next matching pet">→</button><button id="edit" type="button" class="btn main">Edit draft</button></div>
     </div>
     <dl class="meta-strip"><div><dt>Rarity</dt><dd id="pet-rarity"></dd></div><div><dt>Home pack</dt><dd id="pet-packs"></dd></div><div><dt>Crown Event</dt><dd id="pet-event"></dd></div></dl>
+    <section id="comparison" class="review" aria-label="Compare drafts" hidden>
+      <article id="my-draft" hidden></article>
+      <article id="peer-draft" hidden></article>
+    </section>
     <div class="artwork">
       <figure class="art-tile portrait"><figcaption class="tile-head">Pet portrait</figcaption><div class="art-mat" id="portrait-mat"></div></figure>
       <figure class="art-tile illustration"><figcaption class="tile-head">Collection illustration</figcaption><div class="art-mat" id="illustration-mat"></div></figure>
     </div>
     <dl id="availability" class="availability" hidden><div><dt>During the event</dt><dd id="during"></dd></div><div><dt>After the event</dt><dd id="after"></dd></div></dl>
     <section class="draft-comments" id="comments-section" hidden><h3>Draft comments</h3><p id="pet-comments" dir="auto"></p></section>
-    <p class="small-note">Drafts stay in this browser. Use <strong>Export picks</strong> to share your choices and comments.</p>
+    <p class="small-note" id="viewer-hint">Drafts stay in this browser. Open your personal link to see shared drafts.</p>
   </section>
   <section id="empty-detail" class="detail empty"><h2>No pets to show</h2><p class="small-note" id="empty-reason">The catalog is empty.</p></section>
 </main>
@@ -176,7 +214,8 @@
     <p class="small-note" id="draft-availability" aria-live="polite"></p>
   </div>
   <label class="field-label">Comments (optional)<textarea class="edit-input" id="edit-comments" rows="3" placeholder="Add instructions for this pet…" dir="auto"></textarea></label>
-  <p class="small-note">Drafts stay in this browser. Use <strong>Export picks</strong> to share your comments.</p>
+  <p class="small-note" id="editor-hint">Drafts stay in this browser. Use your personal link to share your choices.</p>
+  <p class="small-note" id="editor-error" role="alert" hidden></p>
   <div class="dialog-actions"><button class="link-btn" id="revert" type="button" hidden>Restore catalog entry</button><button class="btn" id="cancel" type="button">Cancel</button><button class="btn main" type="submit">Save draft</button></div>
 </form></dialog>
 <div class="sr-only" role="status" id="notice"></div>
@@ -195,13 +234,23 @@
   }));
   const records = new Map(catalog.map(pet => [pet.id,pet]));
   const storageKey = 'walk-it-pet-viewer.planner-drafts.v1';
+  // Personal links remain in the URL fragment. The plain viewer never contacts the draft service.
+  const pairKey = new URLSearchParams(location.hash.slice(1)).get('pair');
+  const shared = pairKey !== null;
+  const syncURL = 'https://axuwfgoictpirnmfrsdj.supabase.co/rest/v1/rpc/walkit_planner_sync';
+  const publicKey = 'sb_publishable_AJU9BVVXg6wRieL3BdvwCw_MAopZqS3';
+  const localDrafts = new Map();
+  let peerDrafts = new Map();
+  let revision = null, peerRevision = null, editingRevision = null;
+  let saving = false, polling = false, requestId = 0;
+  let offerLocal = true;
   const rarityScore = label => /crown/i.test(label) ? 6 : Number(label.match(/[1-5]/)?.[0] || 10);
   const rarities = unique(catalog.map(pet => pet.rarity)).sort((a,b) => rarityScore(a) - rarityScore(b));
   const packs = unique(catalog.flatMap(pet => pet.packs)).sort((a,b) => a.localeCompare(b));
   const bothPacks = '__both__';
   const packLabel = homes => homes.length === 2 ? 'Both packs' : homes[0];
   const selectedPacks = value => value === bothPacks ? [...packs] : value ? [value] : [];
-  let drafts = new Map();
+  let drafts = shared ? new Map() : localDrafts;
   let matches = [];
   let selected = null;
   let editing = null;
@@ -210,7 +259,7 @@
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     for (const [id,draft] of saved) {
       if (records.has(id) && typeof draft?.name === 'string' && draft.name.trim() && typeof draft.rarity === 'string' && Array.isArray(draft.packs) && draft.packs.length <= 2 && typeof draft.crown === 'boolean') {
-        drafts.set(id,{ name: draft.name.trim(), rarity: draft.rarity, packs: unique(draft.packs), crown: draft.crown,
+        localDrafts.set(id,{ name: draft.name.trim(), rarity: draft.rarity, packs: unique(draft.packs), crown: draft.crown,
           comments: typeof draft.comments === 'string' ? draft.comments : '' });
       }
     }
@@ -265,6 +314,19 @@
     mat.replaceChildren(img);
     img.src = src;
   }
+  function showDraftCard(id, label, draft) {
+    const card = byId(id);
+    card.hidden = !draft;
+    card.replaceChildren();
+    if (!draft) return;
+    const home = packLabel(draft.packs) || 'No home pack';
+    const event = !draft.crown ? 'Outside event' : /crown/i.test(draft.rarity) ? 'Crown Event only, then ' + home : 'Crown Event included';
+    card.append(element('h3','',label),element('div','draft-name',draft.name),
+      element('div','draft-meta',[draft.rarity || 'Unassigned',home,event].join(' · ')));
+    const note = element('p','draft-note',draft.comments || 'No comments yet.');
+    note.dir = 'auto';
+    card.append(note);
+  }
   function showDetail() {
     const found = selected != null && records.has(selected);
     byId('detail').hidden = !found;
@@ -273,21 +335,26 @@
     if (!found) return;
     const pet = current(selected);
     const number = pet.num == null ? pet.id : String(pet.num);
-    byId('entry-id').textContent = [shortId(number), drafts.has(selected) ? 'Local draft' : pet.sourceNameStatus].filter(Boolean).join(' · ');
+    byId('entry-id').textContent = [shortId(number), drafts.has(selected) ? (shared ? 'Your draft' : 'Local draft') : pet.sourceNameStatus].filter(Boolean).join(' · ');
     byId('pet-name').textContent = pet.name;
     const aliases = unique([records.get(selected).name,...(pet.aliases || [])]).filter(name => fold(name) !== fold(pet.name));
     byId('pet-aliases').hidden = !aliases.length;
     byId('pet-aliases').textContent = aliases.length ? 'Also listed as ' + aliases.join(' · ') : '';
     byId('pet-rarity').textContent = pet.rarity || 'Unassigned';
     byId('pet-packs').textContent = packLabel(pet.packs) || 'Unassigned';
-    byId('comments-section').hidden = !pet.comments;
+    byId('comments-section').hidden = shared || !pet.comments;
     byId('pet-comments').textContent = pet.comments;
+    if (shared) {
+      byId('comparison').hidden = !drafts.has(selected) && !peerDrafts.has(selected);
+      showDraftCard('my-draft','Your draft',drafts.get(selected));
+      showDraftCard('peer-draft','Friend’s draft',peerDrafts.get(selected));
+    }
     byId('pet-event').textContent = pet.crown ? 'Included' : 'Outside event';
     const where = availability(pet.rarity,pet.packs,pet.crown);
     byId('availability').hidden = !pet.crown;
     byId('during').textContent = where.during;
     byId('after').textContent = where.after;
-    byId('edit').textContent = drafts.has(selected) ? 'Edit draft' : 'Create draft';
+    byId('edit').textContent = drafts.has(selected) ? (shared ? 'Edit my draft' : 'Edit draft') : (shared ? 'Create my draft' : 'Create draft');
     byId('prev').disabled = matches.indexOf(selected) <= 0;
     byId('next').disabled = matches.indexOf(selected) >= matches.length - 1;
     imageSlot('portrait-mat',pet.portrait,pet.name + ' pet portrait','No pet portrait supplied.');
@@ -317,11 +384,16 @@
     const pack = byId('pack-filter').value;
     const crown = byId('crown-filter').checked;
     const draftOnly = byId('draft-filter').checked;
-    filtered = Boolean(query || rarity || pack || crown || draftOnly);
+    const peerOnly = shared && byId('peer-filter').checked;
+    filtered = Boolean(query || rarity || pack || crown || draftOnly || peerOnly);
+    const fits = proposal => (!rarity || (rarity === '__unassigned__' ? !proposal.rarity : proposal.rarity === rarity)) &&
+      matchesPack(proposal.packs,pack) && (!crown || proposal.crown);
     const visible = catalog.map(p => current(p.id)).filter(p => {
-      const names = [p.name,records.get(p.id).name,...(p.aliases || []),...(p.nameSuggestions || [])].map(fold);
-      return (!query || names.some(name => name.includes(query))) && (!rarity || (rarity === '__unassigned__' ? !p.rarity : p.rarity === rarity)) &&
-        matchesPack(p.packs,pack) && (!crown || p.crown) && (!draftOnly || drafts.has(p.id));
+      const peer = peerDrafts.get(p.id);
+      const names = [p.name,peer?.name,records.get(p.id).name,...(p.aliases || []),...(p.nameSuggestions || [])].map(fold);
+      if (query && !names.some(name => name.includes(query))) return false;
+      if (peerOnly) return peer && fits(peer);
+      return ((!draftOnly || drafts.has(p.id)) && fits(p)) || (peer && fits(peer));
     });
     if (query) visible.sort((a,b) => Number(fold(b.name).startsWith(query)) - Number(fold(a.name).startsWith(query)) || a.name.localeCompare(b.name));
     matches = visible.map(p => p.id);
@@ -339,7 +411,8 @@
       const meta = element('div','row-meta');
       if (p.rarity) meta.append(element('span','',p.rarity));
       if (p.crown) meta.append(element('span','','Crown Event'));
-      if (drafts.has(p.id)) meta.append(element('span','','Draft'));
+      if (drafts.has(p.id)) meta.append(element('span','',shared ? 'Yours' : 'Draft'));
+      if (peerDrafts.has(p.id)) meta.append(element('span','peer-badge','Friend'));
       if (meta.children.length) row.append(meta);
       return row;
     });
@@ -359,6 +432,7 @@
     byId('pack-filter').value = '';
     byId('crown-filter').checked = false;
     byId('draft-filter').checked = false;
+    byId('peer-filter').checked = false;
   }
   function keyboard(event) {
     if (!matches.length) return;
@@ -397,8 +471,10 @@
     byId('draft-availability').textContent = hint;
   }
   function edit() {
-    if (selected == null) return;
+    if (selected == null || saving || (shared && revision === null)) return;
     editing = selected;
+    editingRevision = revision;
+    byId('editor-error').hidden = true;
     const pet = current(editing);
     const original = records.get(editing);
     byId('source-name').textContent = 'Catalog entry · ' + original.name;
@@ -422,10 +498,138 @@
     byId('revert').hidden = !drafts.has(editing);
     byId('editor').showModal();
   }
-  function finishEdit(message) {
+  function localAdditions() {
+    return [...localDrafts].filter(([id]) => !drafts.has(id));
+  }
+  function syncStatus(state, message) {
+    byId('sync-state').dataset.state = state;
+    byId('sync-state').textContent = message;
+    byId('retry').hidden = state !== 'error';
+  }
+  function sharingControls() {
+    byId('edit').disabled = revision === null || saving;
+    byId('export').disabled = revision === null || saving;
+    byId('share-counts').textContent = revision === null ? '' : 'Yours ' + drafts.size + '  ·  Friend’s ' + peerDrafts.size;
+    const count = localAdditions().length;
+    byId('local-offer').hidden = revision === null || !count || !offerLocal;
+    byId('local-info').textContent = count + (count === 1 ? ' private draft' : ' private drafts') + ' on this device. Copy to the shared viewer with comments?';
+    for (const id of ['bring-local','skip-local']) byId(id).disabled = saving;
+    for (const field of byId('draft-form').elements) field.disabled = saving;
+    byId('draft-form').querySelector('[type=submit]').textContent = saving ? 'Saving…' : 'Save draft';
+  }
+  function editorError(message) {
+    byId('editor-error').hidden = false;
+    byId('editor-error').textContent = message;
+  }
+  async function sync(next = null, expected = revision) {
+    const write = next !== null;
+    if (saving || (!write && polling)) return false;
+    const ticket = ++requestId;
+    if (write) {
+      saving = true;
+      byId('editor-error').hidden = true;
+      syncStatus('saving','Saving…');
+      sharingControls();
+    } else polling = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(),15000);
+    try {
+      const body = {p_key:pairKey};
+      if (write) {
+        body.p_drafts = Object.fromEntries(next);
+        body.p_expected = expected;
+      } else if (revision !== null) body.p_known = revision + '/' + peerRevision;
+      const response = await fetch(syncURL,{
+        method:'POST', cache:'no-store', credentials:'omit', redirect:'error',
+        headers:{'Content-Type':'application/json',apikey:publicKey},
+        body:JSON.stringify(body),signal:controller.signal
+      });
+      if (!response.ok) throw new Error('Request failed');
+      const data = await response.json();
+      if (ticket !== requestId) return false;
+      if (data.error) {
+        const message = data.error === 'invalid_link' ? 'This link is invalid. Open your original invitation.' :
+          'Could not share this draft. Check the name, packs and comment length.';
+        syncStatus('error',message);
+        if (write) editorError(message);
+        return false;
+      }
+      if (!data.unchanged) {
+        if (!Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.peerRevision) || !data.mine || !data.theirs) throw new Error('Invalid response');
+        const unpack = value => new Map(Object.entries(value).filter(([id])=>records.has(id)));
+        drafts = unpack(data.mine);
+        peerDrafts = unpack(data.theirs);
+        revision = data.revision;
+        peerRevision = data.peerRevision;
+        byId('shared-title').textContent = 'Shared viewer · Link ' + data.seat;
+        if (!localAdditions().length) offerLocal = false;
+        render();
+      }
+      syncStatus('synced','Up to date');
+      if (data.conflict) {
+        if (byId('editor').open) {
+          editingRevision = revision;
+          editorError('Another tab saved changes. Cancel to review them or save again to use your version for this pet.');
+        } else syncStatus('error','Your drafts changed elsewhere. Check the list and try sharing again.');
+        return false;
+      }
+      return true;
+    } catch {
+      if (ticket !== requestId) return false;
+      syncStatus('error',write ? 'Save unconfirmed. Check your connection.' : 'Disconnected · Retrying…');
+      if (write) editorError('Save unconfirmed. Your text is still here. Check your connection and try again.');
+      return false;
+    } finally {
+      clearTimeout(timeout);
+      if (write) saving = false;
+      else polling = false;
+      if (ticket === requestId) sharingControls();
+    }
+  }
+  function startSharing() {
+    byId('sharing').hidden = false;
+    byId('peer-toggle').hidden = false;
+    byId('viewer-hint').textContent = 'Your friend sees your saved drafts and comments. Each of you can edit only your own version.';
+    byId('editor-hint').textContent = 'Saving shares this draft and its comments with your friend.';
+    byId('edit-comments').maxLength = 10000;
+    byId('revert').textContent = 'Remove my draft';
+    byId('export').textContent = 'Export my picks';
+    byId('editor').addEventListener('cancel',event=>{ if (saving) event.preventDefault(); });
+    byId('retry').addEventListener('click',()=>sync());
+    byId('skip-local').addEventListener('click',()=>{ offerLocal = false; sharingControls(); });
+    byId('bring-local').addEventListener('click',async()=>{
+      const additions = localAdditions();
+      if (!additions.length || !await sync(new Map([...drafts,...additions]))) return;
+      offerLocal = false;
+      resetFilters();
+      byId('draft-filter').checked = true;
+      selected = additions[0][0];
+      render();
+    });
+    sharingControls();
+    if (!/^[a-f0-9]{48}$/.test(pairKey)) {
+      syncStatus('error','Incomplete invite. Open the full link you received.');
+      byId('retry').hidden = true;
+      return;
+    }
+    const refresh = () => { if (!document.hidden) sync(); };
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('online',refresh);
+    setInterval(refresh,5000);
+    sync();
+  }
+  async function finishEdit(message,draft) {
+    const next = new Map(drafts);
+    if (draft) next.set(editing,draft);
+    else next.delete(editing);
     let stored = true;
-    try { localStorage.setItem(storageKey,JSON.stringify([...drafts])); }
-    catch { stored = false; }
+    if (shared) {
+      if (!await sync(next,editingRevision)) return;
+    } else {
+      drafts = next;
+      try { localStorage.setItem(storageKey,JSON.stringify([...drafts])); }
+      catch { stored = false; }
+    }
     byId('editor').close();
     selected = editing;
     render();
@@ -445,15 +649,14 @@
       packs: selectedPacks(byId('edit-pack').value), comments: byId('edit-comments').value.trim()
     };
     const original = records.get(editing);
-    if (!draft.comments && draft.name === original.name && draft.rarity === original.rarity && draft.crown === original.crown && listsEqual(draft.packs,original.packs)) drafts.delete(editing);
-    else drafts.set(editing,draft);
-    finishEdit('Draft saved.');
+    const same = !draft.comments && draft.name === original.name && draft.rarity === original.rarity && draft.crown === original.crown && listsEqual(draft.packs,original.packs);
+    finishEdit('Draft saved.',same ? null : draft);
   }
   fillSelect(byId('rarity-filter'),rarities,'All rarities');
   fillPacks(byId('pack-filter'),'All packs');
   byId('rarity-filter').append(option('Unassigned','__unassigned__'));
   byId('pack-filter').append(option('Unassigned','__unassigned__'));
-  for (const id of ['search','rarity-filter','pack-filter','crown-filter','draft-filter']) byId(id).addEventListener(id === 'search' ? 'input' : 'change',render);
+  for (const id of ['search','rarity-filter','pack-filter','crown-filter','draft-filter','peer-filter']) byId(id).addEventListener(id === 'search' ? 'input' : 'change',render);
   for (const id of ['edit-rarity','edit-pack','edit-crown']) byId(id).addEventListener('change',updateDraftAvailability);
   byId('export').disabled = !catalog.length;
   byId('export').addEventListener('click',() => {
@@ -477,9 +680,13 @@
   byId('edit-name').addEventListener('input',e => e.target.setCustomValidity(''));
   byId('draft-form').addEventListener('submit',save);
   for (const id of ['close','cancel']) byId(id).addEventListener('click',() => byId('editor').close());
-  byId('revert').addEventListener('click',() => { drafts.delete(editing); finishEdit('Catalog entry restored.'); });
+  byId('revert').addEventListener('click',() => finishEdit('Catalog entry restored.',null));
   selected = catalog.find(pet => pet.portrait && pet.illustration)?.id ?? catalog[0]?.id ?? null;
   render();
+  if (shared) startSharing();
+  window.addEventListener('hashchange',()=>{
+    if (new URLSearchParams(location.hash.slice(1)).get('pair') !== pairKey) location.reload();
+  });
 })();
 </script>
 </body>
