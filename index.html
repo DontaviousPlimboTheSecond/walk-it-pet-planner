@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>Walk-It · Pet viewer</title>
+<meta name="theme-color" content="#16392f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
   :root {
     --ink: #203a32; --deep: #16392f; --muted: #52695d; --line: #d3dbce;
@@ -112,6 +116,27 @@
   .dialog-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line) }
   .dialog-actions .link-btn { margin-right: auto }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+  .top-actions { margin-left: auto; display: flex; gap: 8px } .top-actions .export-btn { margin-left: 0; min-height: 44px } .export-btn.quiet { border-color: transparent }
+  .tally-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: -8px 0 8px; font-size: .79rem; color: var(--muted) } .tally-scope .link-btn { min-height: 44px; margin: -13px 0; padding: 0; font-size: inherit } .tally-scope .link-btn[aria-pressed=true] { font-weight: 700 }
+  .tally { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin: 0 0 14px }
+  .tally button { min-height: 62px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); display: grid; align-content: center; gap: 2px; text-align: center; font-size: .72rem; line-height: 1.15; color: var(--muted) }
+  .tally b { font-size: .86rem; color: var(--ink) } .tally .n { font-size: .8rem; color: var(--ink); font-variant-numeric: tabular-nums }
+  .tally .over .gap { color: #9a4312; font-weight: 650 } .tally .met { background: #e0ebd4; border-color: #b9cda6 } .tally .met .gap { color: #2f5a35; font-weight: 650 }
+  .tally button[aria-pressed=true] { outline: 2px solid var(--deep); outline-offset: -1px }
+  .star-guide { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: .82rem } .star-guide summary { min-height: 44px; padding: 12px; cursor: pointer; font-weight: 650 } .star-guide dl { margin: 0; padding: 0 12px 10px } .star-guide dl div { display: flex; gap: 10px; padding: 5px 0 } .star-guide dt { flex: 0 0 46px; font-weight: 650 } .star-guide dd { margin: 0; color: var(--muted) }
+  .picker { display: flex; align-items: center; gap: 6px; margin: 0 0 18px } .picker .round { flex: 0 0 44px; width: 44px; min-height: 44px }
+  .stars { display: flex; gap: 5px; flex: 0 1 420px } .stars button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 1px solid #b8c7b5; border-radius: 9px; background: var(--card); font-size: .86rem; font-weight: 650 }
+  .stars button[aria-pressed=true] { background: var(--deep); border-color: var(--deep); color: #fffbea }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px); padding: 8px 16px; min-height: 44px; border-radius: 12px; background: var(--ink); color: #fffbea; font-size: .88rem; box-shadow: 0 8px 30px #142e2440 }
+  .toast .link-btn { color: #ffd9ae; min-height: 40px; padding: 4px 6px }
+  .tally button:focus-visible { outline: 3px solid #ae571d; outline-offset: 2px }
+  .topbar-inner, .layout { padding-left: max(clamp(18px, 4vw, 66px), env(safe-area-inset-left)); padding-right: max(clamp(18px, 4vw, 66px), env(safe-area-inset-right)) }
+  @media (min-width: 941px) {
+    .sidebar { display: flex; flex-direction: column } .star-guide { order: 1; margin: 14px 0 0 }
+  }
+  @media (min-width: 1200px) {
+    .tally { gap: 5px; margin-bottom: 12px } .tally button { min-height: 44px; padding: 4px 2px; grid-template-columns: auto auto; justify-content: center; gap: 1px 6px; align-items: baseline } .tally .gap { grid-column: 1 / -1 }
+  }
   @media (max-width: 940px) { .artwork { grid-template-columns: repeat(2,minmax(0,1fr)) } .hero-head h2 { font-size: clamp(2.4rem,6vw,3.8rem) } }
   @media (max-width: 720px) {
     .layout { display: flex; flex-direction: column; gap: 24px; padding-top: 18px }
@@ -125,6 +150,20 @@
     .meta-strip { margin-bottom: 14px; gap: 10px 18px } .art-mat { height: clamp(158px,43vw,300px) }
     .art-tile { border-radius: 12px } .tile-head { padding: 10px; font-size: .97rem }
     .portrait img { padding: 4px } .brand { font-size: 1.5rem }
+    .page-label { display: none } .field-filter { min-height: 44px } .filter-fields select { min-height: 44px; font-size: 1rem } .searchbox input { font-size: 1rem }
+    .tally { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px } .tally button { min-height: 58px; font-size: .66rem } .tally .n { font-size: .74rem }
+    .picker { position: fixed; inset: auto 0 0 0; z-index: 4; margin: 0; gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #f7f7eef5; border-top: 1px solid var(--line) }
+    .sidebar { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 12px } .sidebar > * { grid-column: 1 / -1 }
+    .sidebar-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .tally-scope { margin: 0 0 7px } .tally { margin-bottom: 10px }
+    .sidebar > .filter-fields { grid-column: 1; grid-template-columns: minmax(0,1fr); margin: 8px 0 2px } .sidebar > .checks { grid-column: 2; align-self: end; flex-wrap: nowrap; gap: 0 12px; margin-bottom: 2px }
+    .filter-fields label:first-child { display: none } .filter-fields label { font-size: 0 } .filter-fields select { margin-top: 0 } .checks .field-filter { gap: 6px; font-size: .8rem }
+    .detail:not(.empty) { display: flex; flex-direction: column } .detail .artwork { order: -1; margin-bottom: 14px } .tile-head { padding: 7px 10px; font-size: .86rem }
+    .picker .stars { flex: 1 1 auto; gap: 4px } .stars button:last-child { font-size: .72rem !important } .picker .stars button { font-size: .8rem } .layout { padding-bottom: 84px } .toast { bottom: calc(74px + env(safe-area-inset-bottom)) } #paste { min-height: 44px; padding-inline: 0 }
+  }
+  @media (max-width: 350px) {
+    .tally { grid-template-columns: repeat(3,minmax(0,1fr)) } .sidebar > .filter-fields, .sidebar > .checks { grid-column: 1 / -1 }
+    .brand { font-size: 1.25rem; white-space: nowrap } .top-actions { gap: 2px } .top-actions .export-btn { padding: 0 10px; font-size: .8rem; white-space: nowrap }
+    .picker { gap: 3px; padding-left: 5px; padding-right: 5px } .picker .round { flex-basis: 38px; width: 38px } .picker .stars { gap: 3px } .stars button:last-child { font-size: .64rem !important }
   }
   @media (max-width: 480px), (max-height: 700px) {
     .dialog-inner { padding: 16px; gap: 12px }
@@ -137,10 +176,13 @@
 </style>
 </head>
 <body>
-<header class="topbar"><div class="topbar-inner"><div class="brand"><span aria-hidden="true" class="brandmark"></span>Walk-It</div><div class="page-label">Pet viewer</div><button id="export" class="export-btn" type="button">Export picks</button></div></header>
+<header class="topbar"><div class="topbar-inner"><div class="brand"><span aria-hidden="true" class="brandmark"></span>Walk-It</div><div class="page-label">Pet viewer</div><div class="top-actions"><button id="send" class="export-btn" type="button">Send picks</button><button id="export" class="export-btn quiet" type="button">Export file</button></div></div></header>
 <main class="layout">
   <section class="sidebar" aria-labelledby="catalog-title">
     <div class="sidebar-head"><h1 id="catalog-title">Pet catalog</h1></div>
+    <p class="tally-scope"><span id="tally-scope"></span><button type="button" class="link-btn" id="no-star" hidden></button></p>
+    <div class="tally" id="tally" role="group" aria-label="Pets per rarity. Tap one to filter."></div>
+    <details class="star-guide"><summary>What each star means (suggested)</summary><dl><div><dt>Crown</dt><dd>Only the Lich and the Bone Dragon</dd></div><div><dt>5★</dt><dd>A legend: a dragon, a god, a king, a giant, a living element</dd></div><div><dt>4★</dt><dd>A hero or a fearsome monster: armour, a weapon, magic, a werewolf</dd></div><div><dt>3★</dt><dd>An unusual creature or a storybook character: a robot, a mushroom, a skeleton, a dinosaur, a pirate</dd></div><div><dt>2★</dt><dd>An everyday animal dressed up as something special: sports kit, a pilot, a detective, a musician</dd></div><div><dt>1★</dt><dd>An everyday animal in everyday or work clothes: a farmer, a cook, a builder, a postman</dd></div><div><dt></dt><dd>Start at 5★ and work down. Stop at the first line that fits: a dragon in an apron is still 5★. Can’t decide? Give the lower star.</dd></div></dl></details>
     <label class="searchbox"><span class="sr-only">Search pet names</span><input id="search" type="search" placeholder="Search pet names" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="roster"></label>
     <div class="filter-fields"><label>Rarity<select id="rarity-filter"></select></label><label>Home pack<select id="pack-filter"></select></label></div>
     <div class="checks"><label class="field-filter"><input id="crown-filter" type="checkbox">Crown Event</label><label class="field-filter"><input id="draft-filter" type="checkbox">Drafts only</label></div>
@@ -149,9 +191,10 @@
     <p id="no-matches" class="empty" hidden>No matching pets.</p>
   </section>
   <section id="detail" class="detail" aria-labelledby="pet-name" hidden>
+    <div class="picker"><button id="prev" class="round" type="button" aria-label="Previous matching pet">←</button><div class="stars" id="stars" role="group" aria-label="Set rarity"></div><button id="next" class="round" type="button" aria-label="Next matching pet">→</button></div>
     <div class="hero-head">
       <hgroup><p class="entry-id" id="entry-id"></p><h2 id="pet-name"></h2><p class="aliases" id="pet-aliases" hidden></p></hgroup>
-      <div class="detail-actions"><button id="prev" class="round" type="button" aria-label="Previous matching pet">←</button><button id="next" class="round" type="button" aria-label="Next matching pet">→</button><button id="edit" type="button" class="btn main">Edit draft</button></div>
+      <div class="detail-actions"><button id="edit" type="button" class="btn main">Edit draft</button></div>
     </div>
     <dl class="meta-strip"><div><dt>Rarity</dt><dd id="pet-rarity"></dd></div><div><dt>Home pack</dt><dd id="pet-packs"></dd></div><div><dt>Crown Event</dt><dd id="pet-event"></dd></div></dl>
     <div class="artwork">
@@ -160,9 +203,9 @@
     </div>
     <dl id="availability" class="availability" hidden><div><dt>During the event</dt><dd id="during"></dd></div><div><dt>After the event</dt><dd id="after"></dd></div></dl>
     <section class="draft-comments" id="comments-section" hidden><h3>Draft comments</h3><p id="pet-comments" dir="auto"></p></section>
-    <p class="small-note">Drafts stay in this browser. Use <strong>Export picks</strong> to share your choices and comments.</p>
+    <p class="small-note">Picks stay in this browser. <strong>Send picks</strong> makes a link that loads them, comments included, on another phone or computer. Keep a link as a backup: Safari can clear picks after a week without use. An iPhone home screen copy starts empty and keeps its own picks, so paste links there. <button type="button" class="link-btn" id="paste">Paste a link you were sent</button> <span id="offline-note"></span></p>
   </section>
-  <section id="empty-detail" class="detail empty"><h2>No pets to show</h2><p class="small-note" id="empty-reason">The catalog is empty.</p></section>
+  <section id="empty-detail" class="detail empty"><h2 id="empty-title">Loading pets…</h2><p class="small-note" id="empty-reason"></p></section>
 </main>
 <dialog id="editor" aria-labelledby="editor-title"><form class="dialog-inner" id="draft-form">
   <div class="dialog-head"><div><h2 id="editor-title">Edit pet draft</h2><p class="small-note" id="source-name"></p></div><button class="round" id="close" type="button" aria-label="Close draft editor">×</button></div>
@@ -176,9 +219,15 @@
     <p class="small-note" id="draft-availability" aria-live="polite"></p>
   </div>
   <label class="field-label">Comments (optional)<textarea class="edit-input" id="edit-comments" rows="3" placeholder="Add instructions for this pet…" dir="auto"></textarea></label>
-  <p class="small-note">Drafts stay in this browser. Use <strong>Export picks</strong> to share your comments.</p>
+  <p class="small-note">Picks stay in this browser. <strong>Send picks</strong> shares them, comments included.</p>
   <div class="dialog-actions"><button class="link-btn" id="revert" type="button" hidden>Restore catalog entry</button><button class="btn" id="cancel" type="button">Cancel</button><button class="btn main" type="submit">Save draft</button></div>
 </form></dialog>
+<dialog id="incoming" aria-labelledby="incoming-title"><div class="dialog-inner">
+  <div class="dialog-head"><h2 id="incoming-title">Load these picks?</h2><button class="round" id="incoming-close" type="button" aria-label="Close without loading">×</button></div>
+  <p id="incoming-text"></p>
+  <div class="dialog-actions"><button class="btn" id="incoming-no" type="button">Not now</button><button class="btn main" id="incoming-yes" type="button">Load picks</button></div>
+</div></dialog>
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" class="link-btn" id="toast-undo" hidden>Undo</button><button type="button" class="link-btn" id="toast-keep" hidden>Keep</button></div>
 <div class="sr-only" role="status" id="notice"></div>
 <script type="application/json" id="catalog-data">[
 {"id":"redpanda","num":1,"name":"Redmi","speciesName":"Red Panda","aliases":["Red Panda"],"sourceNameStatus":"Confirmed name","nameSuggestions":["Saffy","Cinnamon","Maple"],"rarity":"2★","gameRarity":"2★","packs":["Zeep Zoop"],"crown":false,"eventRole":"","planned":true,"portrait":"art/portrait/redpanda-bfd70aaf.webp","illustration":"art/illustration/redpanda-a494dc2d.webp"},
@@ -354,15 +403,58 @@
   let selected = null;
   let editing = null;
   let filtered = false;
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  // Suggested number of pets for each rarity, 1★ to Crown. Change the numbers here once you two agree them.
+  const stars = ['1★','2★','3★','4★','5★','Crown'];
+  const targets = {"cast":[44,38,32,18,12,2],"pack":[22,19,16,9,6,1],"event":[12,8,7,4,3,2]};
+  // The parts of a pet that can be chosen. For each part chosen so far, choices remembers when (in seconds, 0 if unknown)
+  // and whether it was chosen here (own) or came with a link.
+  const parts = { n: 'name', r: 'rarity', p: 'packs', e: 'crown', m: 'comments' };
+  const samePart = (key,a,b) => key === 'p' ? listsEqual(a.packs,b.packs) : a[parts[key]] === b[parts[key]];
+  // The time for a new choice. It is always later than the one it replaces, even if that came from a phone with a fast clock.
+  const timeAfter = (at = -1) => Math.max(Math.floor(Date.now() / 1000),at + 1);
+  const choicesKey = storageKey + '.choices';
+  let saving = true, choices = new Map();
+  const read = key => { try { return JSON.parse(localStorage.getItem(key) || '[]').filter(Array.isArray); } catch { return []; /* Browser storage is optional for viewing. */ } };
+  function soundPicks(saved) {
+    const found = new Map();
     for (const [id,draft] of saved) {
       if (records.has(id) && typeof draft?.name === 'string' && draft.name.trim() && typeof draft.rarity === 'string' && Array.isArray(draft.packs) && draft.packs.length <= 2 && typeof draft.crown === 'boolean') {
-        drafts.set(id,{ name: draft.name.trim(), rarity: draft.rarity, packs: unique(draft.packs), crown: draft.crown,
+        found.set(id,{ name: draft.name.trim(), rarity: draft.rarity, packs: unique(draft.packs), crown: draft.crown,
           comments: typeof draft.comments === 'string' ? draft.comments : '' });
       }
     }
-  } catch { /* Browser storage is optional for viewing. */ }
+    return found;
+  }
+  // Another tab may have saved picks since this one opened, so they are read again before every change.
+  // The picks themselves are saved just as they always were. The choices are saved beside them, each with the pick as this page
+  // left it, which shows what a tab that still runs the previous version of this page has done since.
+  function loadDrafts() {
+    if (!saving) return;
+    const left = [];
+    choices = new Map();
+    for (const [id,made,draft] of read(choicesKey)) {
+      const known = Object.keys(parts).filter(key => Number.isFinite(made?.[key]?.at));
+      if (!records.has(id) || !known.length) continue;
+      choices.set(id,Object.fromEntries(known.map(key => [key,{ at: made[key].at, own: made[key].own === true }])));
+      left.push([id,draft]);
+    }
+    const asLeft = soundPicks(left);
+    // A pick missing from the saved ones was dropped by such a tab, which never knew about it. It comes back.
+    drafts = new Map([...asLeft,...soundPicks(read(storageKey))]);
+    for (const [id,draft] of drafts) {
+      const pet = records.get(id), made = { ...choices.get(id) };
+      for (const key in parts) {
+        // Not as this page left it: chosen in the previous version, at an unknown time but after any choice known before.
+        if (!samePart(key,draft,asLeft.get(id) || pet)) made[key] = { at: made[key] ? made[key].at + 1 : 0, own: true };
+        // Chosen by nobody: it follows the catalog, so a name or star published later shows here too.
+        else if (!made[key]) draft[parts[key]] = pet[parts[key]];
+      }
+      if (Object.keys(made).length) choices.set(id,made);
+      putDraft(id,draft);
+    }
+  }
+  loadDrafts();
+  if (drafts.size) store();
   const current = id => Object.assign({}, records.get(id), drafts.get(id));
   const fold = value => simple(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();
 
@@ -417,6 +509,7 @@
     const found = selected != null && records.has(selected);
     byId('detail').hidden = !found;
     byId('empty-detail').hidden = found;
+    byId('empty-title').textContent = 'No pets to show';
     byId('empty-reason').textContent = catalog.length ? 'Try another name, rarity, pack, or event filter.' : 'The catalog is empty.';
     if (!found) return;
     const pet = current(selected);
@@ -435,7 +528,8 @@
     byId('availability').hidden = !pet.crown;
     byId('during').textContent = where.during;
     byId('after').textContent = where.after;
-    byId('edit').textContent = drafts.has(selected) ? 'Edit draft' : 'Create draft';
+    byId('edit').textContent = drafts.has(selected) ? 'Edit draft' : 'Edit details';
+    for (const button of byId('stars').children) button.setAttribute('aria-pressed',String(button.dataset.star === pet.rarity));
     byId('prev').disabled = matches.indexOf(selected) <= 0;
     byId('next').disabled = matches.indexOf(selected) >= matches.length - 1;
     imageSlot('portrait-mat',pet.portrait,pet.name + ' pet portrait','No pet portrait supplied.');
@@ -451,13 +545,18 @@
       if (!active) continue;
       byId('search').setAttribute('aria-activedescendant',row.id);
       roster.setAttribute('aria-activedescendant',row.id);
-      if (scroll) row.scrollIntoView({block:'nearest',inline:'nearest'});
+      if (scroll === 'list') keepInList(row); else if (scroll) row.scrollIntoView({block:'nearest',inline:'nearest'});
     }
     showDetail();
   }
-  function move(offset) {
+  // Scrolls the list alone, so the buttons stay where they are on the screen.
+  function keepInList(row) {
+    const list = row.parentElement, box = list.getBoundingClientRect(), own = row.getBoundingClientRect();
+    list.scrollBy({ top: Math.min(0,own.top - box.top) || Math.max(0,own.bottom - box.bottom), left: Math.min(0,own.left - box.left) || Math.max(0,own.right - box.right) });
+  }
+  function move(offset,scroll = true) {
     const next = Math.min(matches.length - 1, Math.max(0,matches.indexOf(selected) + offset));
-    if (matches[next] !== selected) choose(matches[next],true);
+    if (matches[next] !== selected) choose(matches[next],scroll);
   }
   function render() {
     const query = fold(byId('search').value);
@@ -466,6 +565,7 @@
     const crown = byId('crown-filter').checked;
     const draftOnly = byId('draft-filter').checked;
     filtered = Boolean(query || rarity || pack || crown || draftOnly);
+    showTally(pack,crown,rarity);
     const visible = catalog.map(p => current(p.id)).filter(p => {
       const names = [p.name,records.get(p.id).name,...(p.aliases || []),...(p.nameSuggestions || [])].map(fold);
       return (!query || names.some(name => name.includes(query))) && (!rarity || (rarity === '__unassigned__' ? !p.rarity : p.rarity === rarity)) &&
@@ -501,12 +601,215 @@
       showDetail();
     }
   }
+  function showTally(pack,crown,rarity) {
+    const onePack = packs.includes(pack);
+    const goal = crown && !pack ? targets.event : onePack && !crown ? targets.pack : !pack && !crown ? targets.cast : null;
+    const inScope = catalog.map(p => current(p.id)).filter(p => (pack ? matchesPack(p.packs,pack) : crown || p.packs.length) && (!crown || p.crown));
+    const spare = catalog.filter(p => !current(p.id).packs.length).length;
+    byId('tally-scope').textContent = (crown && !pack ? 'Crown Event' : onePack && !crown ? pack + ' pack' : goal ? 'Whole cast' : 'Filtered pets, no target') +
+      (goal ? ' · suggested counts' : '') + (goal && !crown && !pack && spare ? ' · ' + spare + ' not counted (no pack)' : '');
+    const bare = catalog.map(p => current(p.id)).filter(p => !p.rarity && matchesPack(p.packs,pack) && (!crown || p.crown)).length;
+    const onlyBare = rarity === '__unassigned__';
+    byId('no-star').hidden = !bare && !onlyBare;
+    byId('no-star').textContent = bare + ' without a star';
+    byId('no-star').setAttribute('aria-pressed',String(onlyBare));
+    stars.forEach((star,i) => {
+      const chip = byId('tally').children[i];
+      const n = inScope.filter(p => p.rarity === star).length;
+      const gap = goal ? n - goal[i] : null;
+      chip.className = gap === 0 ? 'met' : gap > 0 ? 'over' : '';
+      chip.setAttribute('aria-pressed',String(rarity === star));
+      chip.replaceChildren(element('b','',star),element('span','n',goal ? n + ' / ' + goal[i] : String(n)));
+      if (goal) chip.append(element('span','gap',gap === 0 ? 'done' : gap > 0 ? gap + ' over' : -gap + ' short'));
+    });
+  }
+  function sameAsCatalog(id,draft) {
+    const original = records.get(id);
+    return !draft.comments && draft.name === original.name && draft.rarity === original.rarity && draft.crown === original.crown && listsEqual(draft.packs,original.packs);
+  }
+  function putDraft(id,draft) { if (sameAsCatalog(id,draft)) drafts.delete(id); else drafts.set(id,draft); }
+  // Every change made by hand goes through here, so each part knows when it was last chosen.
+  function chooseDraft(id,draft) {
+    const before = current(id), made = { ...choices.get(id) };
+    putDraft(id,draft);
+    for (const key in parts) if (!samePart(key,before,current(id))) made[key] = { at: timeAfter(made[key]?.at), own: true };
+    if (Object.keys(made).length) choices.set(id,made);
+  }
+  // Makes a change to these pets and returns its Undo, which leaves alone any pet that was changed again since.
+  function undoable(ids,change) {
+    const before = ids.map(id => [drafts.get(id),choices.get(id)]);
+    change();
+    const after = ids.map(current);
+    return () => {
+      loadDrafts();
+      ids.forEach((id,i) => {
+        if (Object.keys(parts).some(key => !samePart(key,current(id),after[i]))) return;
+        const [draft,made] = before[i];
+        if (draft) drafts.set(id,draft); else drafts.delete(id);
+        if (made) choices.set(id,made); else choices.delete(id);
+      });
+      store(); render();
+    };
+  }
+  function store() {
+    try {
+      localStorage.setItem(storageKey,JSON.stringify([...drafts]));
+      localStorage.setItem(choicesKey,JSON.stringify([...choices].map(([id,made]) => [id,made,drafts.get(id)])));
+      return true;
+    } catch { saving = false; return false; }
+  }
+  let toastTimer = 0;
+  function toast(text,undo,stay) {
+    byId('toast-text').textContent = text;
+    byId('toast-undo').hidden = !undo;
+    byId('toast-undo').onclick = undo ? () => { undo(); byId('toast').hidden = true; } : null;
+    byId('toast-keep').hidden = !stay;
+    byId('toast').hidden = false;
+    clearTimeout(toastTimer);
+    if (!stay) toastTimer = setTimeout(() => { byId('toast').hidden = true; },8000);
+  }
+  function setStar(star) {
+    if (selected == null) return;
+    loadDrafts();
+    const id = selected, pet = current(id), place = matches.indexOf(id);
+    if (pet.rarity === star) return;
+    const undo = undoable([id],() => chooseDraft(id,{ name: pet.name, rarity: star, crown: pet.crown, packs: [...pet.packs], comments: pet.comments }));
+    const stored = store();
+    render();
+    // With a star filter on, the changed pet leaves the list: carry on with the one that took its place.
+    if (!matches.includes(id) && matches.length) choose(matches[Math.min(place,matches.length - 1)],'list');
+    toast(pet.name + ' is now ' + star + (stored ? '' : ' (this browser is not saving picks)'),() => { undo(); if (matches.includes(id)) choose(id,'list'); });
+  }
+  // A link carries only the parts someone chose, each with the time it was chosen. Loading one touches nothing else, and
+  // of two different choices the later one wins, so two people can send links back and forth without undoing each other.
+  const toUrl = bytes => btoa(Array.from(bytes,b => String.fromCharCode(b)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const fromUrl = text => Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,'/')),c => c.charCodeAt(0));
+  const pipe = async (bytes,stream) => {
+    const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), chunks = [];
+    for (let size = 0, part; !(part = await reader.read()).done; chunks.push(part.value)) {
+      if ((size += part.value.length) > 4e6) { reader.cancel().catch(() => {}); throw new Error('Too big to be picks'); }
+    }
+    return new Uint8Array(await new Blob(chunks).arrayBuffer());
+  };
+  async function picksLink() {
+    loadDrafts();
+    const changes = [...choices].map(([id,made]) => [id,Object.fromEntries(Object.keys(made).map(key => [key,[current(id)[parts[key]],made[key].at]]))]);
+    if (!changes.length) return { count: 0 };
+    const raw = new TextEncoder().encode(JSON.stringify(changes));
+    let code = 'j' + toUrl(raw);
+    try { code = 'z' + toUrl(await pipe(raw,new CompressionStream('deflate-raw'))); } catch { /* An older browser sends a longer link. */ }
+    // Opened from a folder or a preview, the page's own address means nothing on another device.
+    const home = location.protocol === 'https:' ? location.origin + location.pathname : 'https://elmonthe3rd.github.io/walk-it-pet-planner/';
+    // The last letter only keeps chat apps from dropping a - or _ at the end of the link.
+    return { count: changes.length, url: home + '#picks=' + code + 'e' };
+  }
+  // What each part may be in a link. Anything else in it is ignored.
+  const allowed = {
+    n: value => typeof value === 'string' && value.trim().slice(0,100).trim() || undefined,
+    r: value => value === '' || stars.includes(value) ? value : undefined,
+    p: value => Array.isArray(value) && value.every(pack => packs.includes(pack)) ? packs.filter(pack => value.includes(pack)) : undefined,
+    e: value => typeof value === 'boolean' ? value : undefined,
+    m: value => typeof value === 'string' ? value.slice(0,20000).trim() : undefined
+  };
+  async function readPicks(code) {
+    let bytes = fromUrl(code.slice(1,-1));
+    if (code[0] === 'z') bytes = await pipe(bytes,new DecompressionStream('deflate-raw'));
+    const incoming = new Map();
+    for (const [id,c] of JSON.parse(new TextDecoder().decode(bytes))) {
+      if (!records.has(id) || !c || typeof c !== 'object') continue;
+      const change = {};
+      for (const key in parts) if (Array.isArray(c[key])) {
+        const value = allowed[key](c[key][0]), at = c[key][1];
+        if (value !== undefined) change[key] = { value, at: Number.isFinite(at) && at >= 0 && at < 1e12 ? at : 0 };
+      }
+      if (Object.keys(change).length) incoming.set(id,change);
+    }
+    return incoming;
+  }
+  // What a pet becomes when a link is loaded, and what to say about it.
+  const rank = value => {
+    const text = Array.isArray(value) ? [...value].sort().join() : String(value);
+    return String(text.length).padStart(6,'0') + text;
+  };
+  function combine(id,change,keepMine) {
+    const pet = current(id), draft = { name: pet.name, rarity: pet.rarity, crown: pet.crown, packs: [...pet.packs], comments: pet.comments };
+    const made = { ...choices.get(id) }, says = {};
+    for (const key in change) {
+      const { value, at } = change[key], mine = made[key], ours = pet[parts[key]];
+      if (samePart(key,{ [parts[key]]: value },pet)) { made[key] = { at: Math.max(at,mine ? mine.at : 0), own: !!mine?.own }; continue; }
+      // With equal or unknown times, both sides have to settle on the same choice: the higher star, or the longer text.
+      if (mine && (at < mine.at || at === mine.at && rank(value) < rank(ours))) { says.stays = true; continue; }
+      if (mine) says[mine.own ? 'here' : 'linked'] = true;
+      if (keepMine && mine?.own) { made[key] = { at: timeAfter(at), own: true }; continue; }
+      says.news = true; draft[parts[key]] = value; made[key] = { at, own: false };
+    }
+    if (says.news) delete says.stays; // the pet does change, so it is not listed as staying
+    return { id, draft, made, says };
+  }
+  async function offerIncoming() {
+    const code = location.hash.match(/^#picks=([\w-]+)/)?.[1];
+    if (!code) return;
+    history.replaceState(null,'',location.pathname + location.search);
+    let incoming;
+    try { incoming = await readPicks(code); } catch {
+      toast(code[0] === 'z' && !('DecompressionStream' in window) ? 'This browser is too old for that link. Open it on another device.' : 'That link is incomplete. Ask for it to be sent again.');
+      return;
+    }
+    loadDrafts();
+    const combined = keepMine => [...incoming].map(([id,change]) => combine(id,change,keepMine));
+    const pets = combined(), that = (what,list = pets) => list.filter(pet => pet.says[what]), fresh = that('news');
+    if (!fresh.length) {
+      toast(that('stays').length ? 'Nothing newer in that link, so nothing changed.' : incoming.size ? 'You already have every pick in that link.' : 'That link has no picks in it.');
+      return;
+    }
+    const sentence = (what,one,many) => { const list = that(what); return list.length ? ' ' + list.length + (list.length === 1 ? one : many) +
+      ' (' + list.slice(0,3).map(pet => current(pet.id).name).join(', ') + (list.length > 3 ? ' and ' + (list.length - 3) + ' more' : '') + ').' : ''; };
+    byId('incoming-text').textContent = fresh.length + (fresh.length === 1 ? ' new pick' : ' new picks') + ' in this link.' +
+      sentence('here',' replaces a pick made here',' replace picks made here') +
+      sentence('linked',' replaces a pick from an earlier link',' replace picks from earlier links') +
+      sentence('stays',' pet keeps the choice already here',' pets keep the choices already here') +
+      (choices.size ? ' Everything else stays.' : '');
+    const load = keepMine => {
+      loadDrafts();
+      const pets = combined(keepMine), count = that('news',pets).length, kept = keepMine ? that('here',pets).length : 0;
+      const undo = undoable([...incoming.keys()],() => pets.forEach(({ id, draft, made }) => { putDraft(id,draft); choices.set(id,made); }));
+      const stored = store();
+      byId('incoming').close(); render();
+      toast((count ? count + (count === 1 ? ' pick loaded' : ' picks loaded') : 'Nothing loaded') + (kept ? ', ' + kept + ' of yours kept' : '') +
+        (stored ? '' : ' (this browser is not saving picks)'),undo,true);
+    };
+    const leave = () => { byId('incoming').close(); toast('Nothing loaded. Open the link again to load it.'); };
+    const asks = that('here').length > 0;
+    byId('incoming-yes').textContent = asks ? 'Load all' : 'Load picks';
+    byId('incoming-no').textContent = asks ? 'Keep mine' : 'Not now';
+    byId('incoming-yes').onclick = () => load(false);
+    byId('incoming-no').onclick = () => asks ? load(true) : leave();
+    byId('incoming-close').onclick = byId('incoming').oncancel = leave;
+    byId('incoming').showModal();
+  }
+  async function sendPicks() {
+    byId('toast').hidden = true;
+    const { count, url } = await picksLink();
+    if (!count) { toast('No picks to send yet. Change a star first.'); return; }
+    const text = count + (count === 1 ? ' pet pick' : ' pet picks');
+    if (navigator.share) {
+      // No text here: iPhone's Copy would take the text and drop the link.
+      try { await navigator.share({ title: 'Walk-It pet picks', url }); return; } catch (error) { if (error?.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('Link copied: ' + text); }
+    catch { prompt('Copy this link',url); }
+  }
   function resetFilters() {
     byId('search').value = '';
     byId('rarity-filter').value = '';
     byId('pack-filter').value = '';
     byId('crown-filter').checked = false;
     byId('draft-filter').checked = false;
+  }
+  // A changed filter changes the list, so it scrolls to the pet that is open. A search puts the best matches first, so it starts there.
+  function refilter(event) {
+    render();
+    if (event?.target.id === 'search' && event.target.value) byId('roster').scrollTo(0,0); else choose(selected,'list');
   }
   function keyboard(event) {
     if (!matches.length) return;
@@ -522,7 +825,7 @@
       byId('roster').focus();
     } else if (event.key === 'Escape' && event.currentTarget.id === 'search') {
       byId('search').value = '';
-      render();
+      refilter();
     }
   }
   function nameIdeas(pet) {
@@ -544,10 +847,12 @@
     }
     byId('draft-availability').textContent = hint;
   }
+  let opened = null;
   function edit() {
+    byId('toast').hidden = true;
     if (selected == null) return;
     editing = selected;
-    const pet = current(editing);
+    const pet = opened = current(editing);
     const original = records.get(editing);
     byId('source-name').textContent = 'Catalog entry · ' + original.name;
     byId('edit-name').value = pet.name;
@@ -571,13 +876,12 @@
     byId('editor').showModal();
   }
   function finishEdit(message) {
-    let stored = true;
-    try { localStorage.setItem(storageKey,JSON.stringify([...drafts])); }
-    catch { stored = false; }
+    const stored = store();
     byId('editor').close();
+    if (!stored) toast('Kept for now only: this browser is not saving picks.');
     selected = editing;
     render();
-    if (selected !== editing) { resetFilters(); selected = editing; render(); }
+    if (selected !== editing) { resetFilters(); selected = editing; refilter(); }
     const notice = byId('notice');
     notice.className = stored ? 'sr-only' : 'small-note';
     notice.textContent = stored ? message : 'Browser storage is unavailable. This change lasts for the current session.';
@@ -592,16 +896,18 @@
       name, rarity: byId('edit-rarity').value, crown: byId('edit-crown').checked,
       packs: selectedPacks(byId('edit-pack').value), comments: byId('edit-comments').value.trim()
     };
-    const original = records.get(editing);
-    if (!draft.comments && draft.name === original.name && draft.rarity === original.rarity && draft.crown === original.crown && listsEqual(draft.packs,original.packs)) drafts.delete(editing);
-    else drafts.set(editing,draft);
+    loadDrafts();
+    // Only what was changed in the form counts: a link may have been loaded in another tab since it was opened.
+    const pet = current(editing);
+    for (const key in parts) if (samePart(key,draft,opened)) draft[parts[key]] = pet[parts[key]];
+    chooseDraft(editing,draft);
     finishEdit('Draft saved.');
   }
   fillSelect(byId('rarity-filter'),rarities,'All rarities');
   fillPacks(byId('pack-filter'),'All packs');
   byId('rarity-filter').append(option('Unassigned','__unassigned__'));
   byId('pack-filter').append(option('Unassigned','__unassigned__'));
-  for (const id of ['search','rarity-filter','pack-filter','crown-filter','draft-filter']) byId(id).addEventListener(id === 'search' ? 'input' : 'change',render);
+  for (const id of ['search','rarity-filter','pack-filter','crown-filter','draft-filter']) byId(id).addEventListener(id === 'search' ? 'input' : 'change',refilter);
   for (const id of ['edit-rarity','edit-pack','edit-crown']) byId(id).addEventListener('change',updateDraftAvailability);
   byId('export').disabled = !catalog.length;
   byId('export').addEventListener('click',() => {
@@ -619,15 +925,51 @@
   });
   for (const id of ['search','roster']) byId(id).addEventListener('keydown',keyboard);
   byId('roster').addEventListener('click',e => { const row = e.target.closest('[role=option]'); if (row) choose(row.dataset.id); });
-  byId('clear').addEventListener('click',() => { resetFilters(); render(); byId('search').focus(); });
-  byId('prev').addEventListener('click',() => move(-1)); byId('next').addEventListener('click',() => move(1));
+  byId('clear').addEventListener('click',() => { resetFilters(); refilter(); byId('search').focus(); });
+  byId('prev').addEventListener('click',() => move(-1,'list')); byId('next').addEventListener('click',() => move(1,'list'));
   byId('edit').addEventListener('click',edit);
   byId('edit-name').addEventListener('input',e => e.target.setCustomValidity(''));
   byId('draft-form').addEventListener('submit',save);
   for (const id of ['close','cancel']) byId(id).addEventListener('click',() => byId('editor').close());
-  byId('revert').addEventListener('click',() => { drafts.delete(editing); finishEdit('Catalog entry restored.'); });
+  byId('revert').addEventListener('click',() => { loadDrafts(); chooseDraft(editing,records.get(editing)); finishEdit('Catalog entry restored.'); });
+  for (const star of stars) {
+    const chip = element('button'); chip.type = 'button';
+    chip.addEventListener('click',() => { const f = byId('rarity-filter'); f.value = f.value === star ? '' : star; refilter(); });
+    byId('tally').append(chip);
+    const pick = element('button','',star); pick.type = 'button'; pick.dataset.star = star;
+    pick.setAttribute('aria-label',star === 'Crown' ? 'Crown' : star[0] + ' star');
+    pick.addEventListener('click',() => setStar(star));
+    byId('stars').append(pick);
+  }
+  byId('no-star').addEventListener('click',() => { const f = byId('rarity-filter'); f.value = f.value === '__unassigned__' ? '' : '__unassigned__'; refilter(); });
+  byId('toast-keep').addEventListener('click',() => { byId('toast').hidden = true; });
+  byId('send').addEventListener('click',sendPicks);
+  // A home screen copy keeps its own picks and cannot open links itself, so a link can be pasted in as well.
+  byId('paste').addEventListener('click',() => {
+    const text = prompt('Paste the link you were sent'), picks = text?.match(/#(picks=[\w-]+)/);
+    if (picks) location.hash = picks[1]; else if (text) toast('That is not a picks link.');
+  });
+  addEventListener('hashchange',offerIncoming);
+  const catchUp = () => { loadDrafts(); render(); };
+  addEventListener('storage',event => { if ([storageKey,choicesKey].includes(event.key)) catchUp(); });
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) catchUp(); });
   selected = catalog.find(pet => pet.portrait && pet.illustration)?.id ?? catalog[0]?.id ?? null;
   render();
+  offerIncoming();
+  // Keep a copy on the device: the page and every portrait, so it opens with no signal.
+  if ('serviceWorker' in navigator) addEventListener('load',async () => {
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      if (navigator.connection?.saveData) return;
+      const cache = await caches.open('walk-it-pet-planner-v1');
+      // The illustration on screen arrived before the offline worker was ready, so it is saved here too.
+      for (const picture of [records.get(selected)?.illustration,...catalog.map(pet => pet.portrait)]) {
+        if (picture && !await cache.match(picture)) await cache.add(picture);
+      }
+      byId('offline-note').textContent = 'All portraits are saved in this browser, so it works without signal.';
+    } catch { /* Offline use is optional. */ }
+  });
 })();
 </script>
 </body>
