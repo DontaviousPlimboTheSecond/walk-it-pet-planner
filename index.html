@@ -145,9 +145,12 @@
   .tally .over .gap { color: #9a4312; font-weight: 650 } .tally .met { background: #e0ebd4; border-color: #b9cda6 } .tally .met .gap { color: #2f5a35; font-weight: 650 }
   .tally button[aria-pressed=true] { outline: 2px solid var(--deep); outline-offset: -1px }
   .star-guide { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: .82rem } .star-guide summary { min-height: 44px; padding: 12px; cursor: pointer; font-weight: 650 } .star-guide dl { margin: 0; padding: 0 12px 10px } .star-guide dl div { display: flex; gap: 10px; padding: 5px 0 } .star-guide dt { flex: 0 0 46px; font-weight: 650 } .star-guide dd { margin: 0; color: var(--muted) }
-  .picker { display: flex; align-items: center; gap: 6px; margin: 0 0 18px } .picker .round { flex: 0 0 44px; width: 44px; min-height: 44px }
-  .stars { display: flex; gap: 5px; flex: 0 1 420px } .stars button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 1px solid #b8c7b5; border-radius: 9px; background: var(--card); font-size: .86rem; font-weight: 650 }
-  .stars button[aria-pressed=true] { background: var(--deep); border-color: var(--deep); color: #fffbea } .stars .friends { box-shadow: inset 0 -5px #c9702f }
+  .picker { display: grid; grid-template-columns: 44px minmax(0,420px) 44px; gap: 6px; margin: 0 0 18px } .picker .round { width: auto; min-height: 44px }
+  .stars, .packs { display: flex; gap: 5px } .packs { grid-column: 1 / -1 }
+  :is(.stars, .packs) button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 1px solid #b8c7b5; border-radius: 9px; background: var(--card); font-size: .86rem; font-weight: 650; line-height: 1.15 }
+  :is(.stars, .packs) button[aria-pressed=true] { background: var(--deep); border-color: var(--deep); color: #fffbea } .picker .friends { box-shadow: inset 0 -5px #c9702f }
+  .share-strip:has(#sync-notice:not([hidden])) { position: sticky; top: 0; z-index: 3 }
+  .packs button::before { content: '+ ' } .packs button[aria-pressed=true]::before { content: '✓ ' }
   .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px); padding: 8px 16px; min-height: 44px; border-radius: 12px; background: var(--ink); color: #fffbea; font-size: .88rem; box-shadow: 0 8px 30px #142e2440 }
   .toast .link-btn { color: #ffd9ae; min-height: 40px; padding: 4px 6px }
   .tally button:focus-visible { outline: 3px solid #ae571d; outline-offset: 2px } .toast .link-btn:focus-visible { outline-color: #ffd9ae } #toast-text, #sync-news { min-width: 0; overflow-wrap: anywhere }
@@ -168,10 +171,10 @@
     .meta-strip { margin-bottom: 14px; gap: 10px 18px } .art-mat { height: clamp(158px,43vw,300px) }
     .art-tile { border-radius: 12px } .tile-head { padding: 10px; font-size: .97rem }
     .portrait img { padding: 4px } .brand { font-size: 1.5rem }
-    html { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)) } select { height: 45px } .btn { min-height: 44px } #sync-ok, #skip-local { min-width: 44px; min-height: 44px }
+    html { scroll-padding-bottom: calc(122px + env(safe-area-inset-bottom)) } select { height: 45px } .btn { min-height: 44px } #sync-ok, #skip-local { min-width: 44px; min-height: 44px }
     .topbar-inner { padding-block: 8px } .page-label { display: none } .export-btn { min-height: 44px } .share-inner { padding-block: 7px; font-size: .8rem } #shared-title span { display: none } .share-counts { margin-left: auto } .field-filter { min-height: 44px } .filter-fields select { min-height: 44px; font-size: 1rem } .searchbox input { font-size: 1rem }
     .tally { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px } .tally button { min-height: 58px; font-size: .66rem } .tally .n { font-size: .74rem }
-    .picker { position: fixed; inset: auto 0 0 0; z-index: 4; margin: 0; gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #f7f7eef5; border-top: 1px solid var(--line) }
+    .picker { position: fixed; inset: auto 0 0 0; z-index: 4; margin: 0; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 6px 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #f7f7eef5; border-top: 1px solid var(--line) }
     .sidebar { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 12px } .sidebar > * { grid-column: 1 / -1 }
     .sidebar-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .tally-scope { grid-row: 1; margin: 0 0 7px } .tally { grid-row: 2; margin-bottom: 10px }
     .sidebar > .searchbox { grid-column: 1; grid-row: 3 } .sidebar > .filter-fields { grid-column: 2; grid-row: 3; grid-template-columns: 132px; margin: 0 }
@@ -180,16 +183,16 @@
     .sidebar > .star-guide { grid-column: 2; grid-row: 5; justify-self: end; margin: 0; border: 0; background: none } .sidebar > .star-guide[open] { grid-column: 1 / -1; grid-row: 6; justify-self: stretch; margin-bottom: 8px } .star-guide summary { padding: 12px 0 } .star-guide summary span { display: none } .star-guide dl { padding-inline: 0 }
     .roster { grid-row: 7 } .pet-row { max-width: 240px } .row-meta { flex-wrap: nowrap; white-space: nowrap }
     .detail:not(.empty) { display: flex; flex-direction: column } .detail .artwork { order: -1; margin-bottom: 14px } .tile-head { padding: 7px 10px; font-size: .86rem }
-    .picker .stars { flex: 1 1 auto; min-width: 0; gap: 4px } .stars button:last-child { font-size: .72rem !important } .picker .stars button { font-size: .8rem } .layout { padding-bottom: 84px } .toast { bottom: calc(74px + env(safe-area-inset-bottom)) } #paste { min-height: 44px; padding-inline: 0 }
+    .packs { order: -1 } .stars, .packs { gap: 4px } .stars button:last-child { font-size: .72rem !important } .picker :is(.stars, .packs) button { font-size: .8rem } .layout { padding-bottom: 134px } .toast { bottom: calc(124px + env(safe-area-inset-bottom)) } #paste { min-height: 44px; padding-inline: 0 }
   }
   @media (max-width: 350px) {
     .tally { grid-template-columns: repeat(3,minmax(0,1fr)) } .sidebar > .filter-fields { grid-template-columns: 112px } .checks { gap: 0 6px } .checks .field-filter { font-size: .74rem }
     .brand { font-size: 1.25rem; white-space: nowrap }
-    .picker { gap: 3px; padding-left: 5px; padding-right: 5px } .picker .round { flex-basis: 38px; width: 38px } .picker .stars { gap: 3px } .stars button:last-child { font-size: .64rem !important }
+    .picker { grid-template-columns: 38px minmax(0,1fr) 38px; column-gap: 3px; padding-left: 5px; padding-right: 5px } .stars, .packs { gap: 3px } .stars button:last-child { font-size: .64rem !important }
   }
   @media (max-width: 300px) {
     .sidebar { display: block } .sidebar > .filter-fields { grid-template-columns: minmax(0,1fr); margin: 8px 0 }
-    .picker { flex-wrap: wrap; justify-content: space-between } .picker .stars { order: -1; flex-basis: 100% } .layout { padding-bottom: 132px } .toast { bottom: calc(122px + env(safe-area-inset-bottom)) }
+    html { scroll-padding-bottom: calc(172px + env(safe-area-inset-bottom)) } .stars { grid-column: 1 / -1; order: -1 } .packs { order: -2 } #next { grid-column: 3 } .layout { padding-bottom: 184px } .toast { bottom: calc(174px + env(safe-area-inset-bottom)) }
   }
   @media (max-width: 480px), (max-height: 700px) {
     .dialog-inner { padding: 16px; gap: 12px }
@@ -233,7 +236,7 @@
     <details class="star-guide"><summary>Star guide<span> · what each star means (suggested)</span></summary><dl><div><dt>Crown</dt><dd>Only the Lich and the Bone Dragon</dd></div><div><dt>5★</dt><dd>A legend: a dragon, a god, a king, a giant, a living element</dd></div><div><dt>4★</dt><dd>A hero or a fearsome monster: armour, a weapon, magic, a werewolf</dd></div><div><dt>3★</dt><dd>An unusual creature or a storybook character: a robot, a mushroom, a skeleton, a dinosaur, a pirate</dd></div><div><dt>2★</dt><dd>An everyday animal dressed up as something special: sports kit, a pilot, a detective, a musician</dd></div><div><dt>1★</dt><dd>An everyday animal in everyday or work clothes: a farmer, a cook, a builder, a postman</dd></div><div><dt></dt><dd>Only suggestions: change them as you like. Start at 5★ and work down. Stop at the first line that fits: a dragon in an apron is still 5★. Can’t decide? Give the lower star.</dd></div></dl></details>
   </section>
   <section id="detail" class="detail" aria-labelledby="pet-name" hidden>
-    <div class="picker"><button id="prev" class="round" type="button" aria-label="Previous matching pet">←</button><div class="stars" id="stars" role="group" aria-label="Set rarity"></div><button id="next" class="round" type="button" aria-label="Next matching pet">→</button></div>
+    <div class="picker"><button id="prev" class="round" type="button" aria-label="Previous matching pet">←</button><div class="stars" id="stars" role="group" aria-label="Set rarity"></div><button id="next" class="round" type="button" aria-label="Next matching pet">→</button><div class="packs" id="packs" role="group" aria-label="Set packs, one or more"></div></div>
     <div class="hero-head">
       <hgroup><p class="entry-id" id="entry-id"></p><h2 id="pet-name"></h2><p class="aliases" id="pet-aliases" hidden></p></hgroup>
       <div class="detail-actions"><button id="rename" type="button" class="btn">Rename</button><button id="edit" type="button" class="btn main">Edit draft</button></div>
@@ -447,7 +450,9 @@
   const rarities = unique(catalog.map(pet => pet.rarity)).sort((a,b) => rarityScore(a) - rarityScore(b));
   const packs = unique(catalog.flatMap(pet => pet.packs)).sort((a,b) => a.localeCompare(b));
   const bothPacks = '__both__';
-  const packLabel = homes => homes.length === 2 ? 'Both packs' : homes[0];
+  // This pack has a new name in the game. The service still knows it by the old one, so only what is shown changes.
+  const packName = pack => pack === 'Anubis Dog' ? 'Pharoof' : pack;
+  const packLabel = homes => homes.length === 2 ? 'Both packs' : packName(homes[0]);
   const selectedPacks = value => value === bothPacks ? [...packs] : value ? [value] : [];
   let drafts = new Map();
   let matches = [];
@@ -494,7 +499,7 @@
     return node;
   }
   function fillSelect(select,choices,label) {
-    select.replaceChildren(option(label,''), ...choices.map(value => option(value,value)));
+    select.replaceChildren(option(label,''), ...choices.map(value => option(packName(value),value)));
   }
   function fillPacks(select, label, extra = []) {
     fillSelect(select,unique([...packs,...extra]),label);
@@ -576,12 +581,12 @@
     byId('during').textContent = where.during;
     byId('after').textContent = where.after;
     byId('edit').textContent = drafts.has(selected) ? (shared ? 'Edit my draft' : 'Edit draft') : (shared ? 'Create my draft' : 'Create draft');
-    const friends = peerDrafts.get(selected)?.rarity;
-    for (const button of byId('stars').children) {
-      const { star } = button.dataset;
-      button.setAttribute('aria-pressed',String(star === pet.rarity));
-      button.className = star === friends ? 'friends' : '';
-      button.setAttribute('aria-label',(star === 'Crown' ? star : star[0] + ' star') + (star === friends ? ', your friend’s choice' : ''));
+    for (const button of [...byId('stars').children,...byId('packs').children]) {
+      const { star, pack } = button.dataset, on = one => Boolean(one && (star ? one.rarity === star : pack ? one.packs.includes(pack) : one.crown));
+      const friends = on(peerDrafts.get(selected));
+      button.setAttribute('aria-pressed',String(on(pet)));
+      button.className = friends ? 'friends' : '';
+      button.setAttribute('aria-label',(/^\d/.test(star) ? star[0] + ' star' : button.textContent) + (friends ? ', your friend’s choice' : ''));
     }
     byId('prev').disabled = matches.indexOf(selected) <= 0;
     byId('next').disabled = matches.indexOf(selected) >= matches.length - 1;
@@ -590,6 +595,7 @@
   }
   function choose(id,scroll = false) {
     if (id == null) return;
+    if (leftover && id !== selected) { selected = id; render(); scroll ||= 'list'; }
     selected = id;
     const roster = byId('roster');
     for (const row of roster.children) {
@@ -611,7 +617,8 @@
     const next = Math.min(matches.length - 1, Math.max(0,matches.indexOf(selected) + offset));
     if (matches[next] !== selected) choose(matches[next],scroll);
   }
-  function render() {
+  let leftover = false; // whether the open pet no longer fits the filters
+  function render(stay = selected) {
     const query = fold(byId('search').value);
     const rarity = byId('rarity-filter').value;
     const pack = byId('pack-filter').value;
@@ -622,17 +629,19 @@
     const fits = proposal => (!rarity || (rarity === '__unassigned__' ? !proposal.rarity : proposal.rarity === rarity)) &&
       matchesPack(proposal.packs,pack) && (!crown || proposal.crown);
     showTally(pack,crown,rarity);
-    const visible = catalog.map(p => current(p.id)).filter(p => {
+    const suits = p => {
       const peer = peerDrafts.get(p.id);
       const names = [p.name,peer?.name,records.get(p.id).name,...(p.aliases || []),...(p.nameSuggestions || [])].map(fold);
       if (query && !names.some(name => name.includes(query))) return false;
       if (peerOnly) return peer && fits(peer);
       return ((!draftOnly || drafts.has(p.id)) && fits(p)) || (peer && fits(peer));
-    });
+    };
+    const visible = catalog.map(p => current(p.id)).filter(p => p.id === stay || suits(p));
+    leftover = visible.some(p => p.id === stay && !suits(p));
     if (query) visible.sort((a,b) => Number(fold(b.name).startsWith(query)) - Number(fold(a.name).startsWith(query)) || a.name.localeCompare(b.name));
     matches = visible.map(p => p.id);
     const roster = byId('roster');
-    byId('count').textContent = matches.length + (filtered ? ' of ' + catalog.length : '') + (catalog.length === 1 ? ' pet' : ' pets');
+    byId('count').textContent = matches.length - (leftover ? 1 : 0) + (filtered ? ' of ' + catalog.length : '') + (catalog.length === 1 ? ' pet' : ' pets');
     byId('clear').hidden = !filtered;
     byId('no-matches').hidden = matches.length > 0;
     const rows = visible.map((p,i) => {
@@ -666,7 +675,7 @@
     const goal = crown && !pack ? targets.event : onePack && !crown ? targets.pack : !pack && !crown ? targets.cast : null;
     const inScope = catalog.map(p => current(p.id)).filter(p => (pack ? matchesPack(p.packs,pack) : crown || p.packs.length) && (!crown || p.crown));
     const spare = catalog.filter(p => !current(p.id).packs.length).length;
-    byId('tally-scope').textContent = (!goal ? 'Filtered pets, no target' : (shared ? 'Your ' : '') + (crown ? 'Crown Event' : pack ? pack + ' pack' : shared ? 'cast' : 'Whole cast')) +
+    byId('tally-scope').textContent = (!goal ? 'Filtered pets, no target' : (shared ? 'Your ' : '') + (crown ? 'Crown Event' : pack ? packName(pack) + ' pack' : shared ? 'cast' : 'Whole cast')) +
       (goal ? ' · suggested counts' : '') + (goal && !crown && !pack && spare ? ' · ' + spare + ' not counted (no pack)' : '');
     const bare = catalog.map(p => current(p.id)).filter(p => !p.rarity && matchesPack(p.packs,pack) && (!crown || p.crown)).length;
     const onlyBare = rarity === '__unassigned__';
@@ -703,29 +712,31 @@
     try { localStorage.removeItem(storageKey + '.choices'); } catch { /* Nothing is saved there. */ }
     return keeping = keep(storageKey,[...drafts,...strangers(storageKey)]);
   }
-  let movedOn = 0; // when the page last went on to another pet by itself
-  // Shows what came in from elsewhere. That can take the open pet out of a filtered list, and then another one opens.
-  function renderNews() {
-    const was = selected;
+  // One tap on a star or a pack: saved at once, with Undo.
+  function pick(button,part,value,text) {
+    const id = selected, pet = current(id);
+    const stored = change([[id,{ [part]: value }]]);
     render();
-    if (selected !== was) movedOn = Date.now();
-  }
-  function setStar(star) {
-    if (selected == null) return;
-    const id = selected, pet = current(id), place = matches.indexOf(id);
-    if (pet.rarity === star) return;
-    const stored = change([[id,{ rarity: star }]]);
-    render();
-    // With a star filter on, the changed pet leaves the list: carry on with the one that took its place.
-    if (!matches.includes(id) && matches.length) { choose(matches[Math.min(place,matches.length - 1)],'list'); movedOn = Date.now(); }
-    toast(pet.name + ' is now ' + star + (stored ? '' : ' (this browser is not saving picks)'),() => {
-      if (current(id).rarity === star) change([[id,{ rarity: pet.rarity }]]);
+    toast(pet.name + ' is now ' + text + (stored ? '' : ' (this browser is not saving picks)'),() => {
+      if (samePart(part,current(id)[part],value)) change([[id,{ [part]: pet[part] }]]);
       render();
       if (matches.includes(id)) choose(id,'list');
-    },id);
+    },id,button);
   }
-  let toastTimer = 0, toastPet = null; // the pet whose star the message can take back
-  function toast(text,undo,id = null) {
+  function setStar(event) {
+    const { star } = event.currentTarget.dataset;
+    if (selected != null && current(selected).rarity !== star) pick(event.currentTarget,'rarity',star,star);
+  }
+  // Each of these buttons goes on and off by itself, so a pet can be in a home pack and the Crown Event, or in both home packs.
+  function togglePack(event) {
+    if (selected == null) return;
+    const { pack } = event.currentTarget.dataset, pet = current(selected);
+    const homes = packs.filter(one => pet.packs.includes(one) !== (one === pack)), inEvent = pack ? pet.crown : !pet.crown;
+    const all = [...homes.map(packName),...inEvent ? ['Crown Event'] : []];
+    pick(event.currentTarget,...pack ? ['packs',homes] : ['crown',inEvent],'in ' + (all.join(' + ') || 'no pack'));
+  }
+  let toastTimer = 0, toastPet = null; // the pet whose change the message can take back
+  function toast(text,undo,id = null,button = null) {
     toastPet = id;
     byId('toast').hidden = false;
     byId('toast-text').textContent = text;
@@ -733,7 +744,7 @@
     byId('toast-undo').onclick = undo ? event => {
       byId('toast').hidden = true;
       undo();
-      if (!event.detail) [...byId('stars').children].find(pick => pick.getAttribute('aria-pressed') === 'true')?.focus(); // pressed with a key
+      if (!event.detail) button.focus(); // pressed with a key
     } : null;
     clearTimeout(toastTimer);
     const away = () => { if (byId('toast').contains(document.activeElement)) toastTimer = setTimeout(away,8000); else byId('toast').hidden = true; };
@@ -749,7 +760,7 @@
   }
   // A changed filter changes the list, so it scrolls to the pet that is open. A search puts the best matches first, so it starts there.
   function refilter(event) {
-    render();
+    render(null);
     if (event?.target.id === 'search' && event.target.value) byId('roster').scrollTo(0,0); else choose(selected,'list');
   }
   function keyboard(event) {
@@ -778,7 +789,7 @@
   }
   function updateDraftAvailability() {
     const homes = selectedPacks(byId('edit-pack').value);
-    const home = homes.length === 2 ? 'both packs' : homes[0];
+    const home = homes.length === 2 ? 'both packs' : packName(homes[0]);
     const exclusive = /crown/i.test(byId('edit-rarity').value);
     let hint = '';
     if (byId('edit-crown').checked) {
@@ -825,7 +836,7 @@
   }
   function sharingControls() {
     const known = revision !== null;
-    for (const button of [byId('edit'),byId('rename'),byId('export'),byId('sync-undo'),...byId('stars').children]) button.disabled = !known;
+    for (const button of [byId('edit'),byId('rename'),byId('export'),byId('sync-undo'),...byId('stars').children,...byId('packs').children]) button.disabled = !known;
     byId('share-counts').textContent = known ? 'Yours ' + drafts.size + '  ·  Friend’s ' + peerDrafts.size : '';
     const count = localAdditions().length;
     byId('local-offer').hidden = !known || !count || !offerLocal;
@@ -1005,7 +1016,7 @@
       return false;
     } finally {
       clearTimeout(timeout);
-      if (look() !== shown) renderNews();
+      if (look() !== shown) render();
     }
   }
   async function sync() {
@@ -1018,7 +1029,7 @@
     byId('sharing').hidden = false;
     byId('peer-toggle').hidden = false;
     byId('paste').hidden = true;
-    byId('viewer-hint').textContent = 'Your friend sees your saved drafts and comments. Each of you can edit only your own version. The orange line under a star is your friend’s choice.';
+    byId('viewer-hint').textContent = 'Your friend sees your saved drafts and comments. Each of you can edit only your own version. The orange line under a button is your friend’s choice.';
     byId('editor-hint').textContent = 'Saving shares this draft and its comments with your friend.';
     byId('edit-comments').maxLength = 10000;
     byId('revert').textContent = 'Remove my draft';
@@ -1086,7 +1097,7 @@
     const pets = catalog.map(original => {
       const pet = current(original.id);
       return { id: pet.id, num: pet.num ?? null, catalogName: original.name, name: pet.name, rarity: pet.rarity || null,
-        homePack: packLabel(pet.packs) || null, homePacks: pet.packs, crownEvent: pet.crown, comments: pet.comments, edited: drafts.has(pet.id) };
+        homePack: (pet.packs.length === 2 ? 'Both packs' : pet.packs[0]) || null, homePacks: pet.packs, crownEvent: pet.crown, comments: pet.comments, edited: drafts.has(pet.id) };
     });
     const data = JSON.stringify({ version: 1, pets },null,2) + '\n';
     const url = URL.createObjectURL(new Blob([data],{type:'application/json'}));
@@ -1109,12 +1120,17 @@
     const chip = element('button'); chip.type = 'button';
     chip.addEventListener('click',() => { const f = byId('rarity-filter'); f.value = f.value === star ? '' : star; refilter(); });
     byId('tally').append(chip);
-    const pick = element('button','',star); pick.type = 'button'; pick.dataset.star = star;
-    // A double tap must not give the star to the next pet too, which the page has just opened.
-    pick.addEventListener('click',() => { if (Math.abs(Date.now() - movedOn) < 500) movedOn = Date.now(); else setStar(star); });
-    byId('stars').append(pick);
+    const button = element('button','',star); button.type = 'button'; button.dataset.star = star;
+    button.addEventListener('click',setStar);
+    byId('stars').append(button);
   }
-  byId('stars').addEventListener('keydown',event => { if (event.repeat && event.key === 'Enter') event.preventDefault(); }); // nor must a held key
+  for (const pack of [...packs,'']) { // '' is the Crown Event
+    const button = element('button','',packName(pack) || 'Crown Event'); button.type = 'button'; button.dataset.pack = pack;
+    button.addEventListener('click',togglePack);
+    byId('packs').append(button);
+  }
+  // A held key is one tap.
+  for (const id of ['stars','packs']) byId(id).addEventListener('keydown',event => { if (event.repeat && event.key === 'Enter') event.preventDefault(); });
   byId('no-star').addEventListener('click',() => { const f = byId('rarity-filter'); f.value = f.value === '__unassigned__' ? '' : '__unassigned__'; refilter(); });
   // A home screen copy opens at the address it was made from, so one that was made without the personal link never keeps it.
   byId('paste').addEventListener('click',() => {
@@ -1123,11 +1139,12 @@
     const key = text?.match(/[#&]pair=([a-f0-9]{48})(?![a-f0-9])/)?.[1];
     if (key) { scrollTo(0,0); location.hash = 'pair=' + key; } else if (text) toast('That is not a whole personal link. Copy all of it and try again.');
   });
-  const catchUp = () => { restore(); renderNews(); };
+  const catchUp = () => { restore(); render(); };
   addEventListener('storage',event => { if (event.key?.startsWith(storageKey)) catchUp(); });
   document.addEventListener('visibilitychange',() => { if (!document.hidden) catchUp(); });
   selected = catalog.find(pet => pet.portrait && pet.illustration)?.id ?? catalog[0]?.id ?? null;
-  catchUp();
+  restore();
+  render(null);
   if (shared) startSharing();
   window.addEventListener('hashchange',()=>{
     if (new URLSearchParams(location.hash.slice(1)).get('pair') !== pairKey) location.reload();
