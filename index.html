@@ -149,7 +149,7 @@
   .stars, .packs { display: flex; gap: 5px } .packs { grid-column: 1 / -1 }
   :is(.stars, .packs) button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 1px solid #b8c7b5; border-radius: 9px; background: var(--card); font-size: .86rem; font-weight: 650; line-height: 1.15 }
   :is(.stars, .packs) button[aria-pressed=true] { background: var(--deep); border-color: var(--deep); color: #fffbea } .picker .friends { box-shadow: inset 0 -5px #c9702f }
-  .share-strip:has(#sync-notice:not([hidden])) { position: sticky; top: 0; z-index: 3 }
+  .share-strip:has(#sync-notice:not([hidden])) { position: sticky; top: 0; z-index: 3 } html:has(#sync-notice:not([hidden])) { scroll-padding-top: 180px }
   .packs button::before { content: '+ ' } .packs button[aria-pressed=true]::before { content: '✓ ' }
   .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px); padding: 8px 16px; min-height: 44px; border-radius: 12px; background: var(--ink); color: #fffbea; font-size: .88rem; box-shadow: 0 8px 30px #142e2440 }
   .toast .link-btn { color: #ffd9ae; min-height: 40px; padding: 4px 6px }
@@ -595,7 +595,7 @@
   }
   function choose(id,scroll = false) {
     if (id == null) return;
-    if (leftover && id !== selected) { selected = id; render(); scroll ||= 'list'; }
+    if (leftover && id !== selected) { droppedAt = Date.now(); selected = id; render(); scroll ||= 'list'; }
     selected = id;
     const roster = byId('roster');
     for (const row of roster.children) {
@@ -618,6 +618,7 @@
     if (matches[next] !== selected) choose(matches[next],scroll);
   }
   let leftover = false; // whether the open pet no longer fits the filters
+  let droppedAt = 0; // when such a pet last left the list, which moves up the rows below it
   function render(stay = selected) {
     const query = fold(byId('search').value);
     const rarity = byId('rarity-filter').value;
@@ -1107,7 +1108,7 @@
     setTimeout(() => URL.revokeObjectURL(url),1000);
   });
   for (const id of ['search','roster']) byId(id).addEventListener('keydown',keyboard);
-  byId('roster').addEventListener('click',e => { const row = e.target.closest('[role=option]'); if (row) choose(row.dataset.id); });
+  byId('roster').addEventListener('click',e => { const row = e.target.closest('[role=option]'); if (row && Math.abs(Date.now() - droppedAt) >= 500) choose(row.dataset.id); });
   byId('clear').addEventListener('click',() => { resetFilters(); refilter(); byId('search').focus(); });
   byId('prev').addEventListener('click',() => move(-1,'list')); byId('next').addEventListener('click',() => move(1,'list'));
   byId('edit').addEventListener('click',edit);
