@@ -54,7 +54,6 @@
   #peer-draft h3 { color: #835223 }
   .review .draft-name { font: 500 1.4rem/1.2 var(--serif) }
   .review .draft-meta { margin-top: 5px; font-size: .83rem; line-height: 1.45 }
-  .review .draft-note { margin: 9px 0 0; padding-top: 9px; border-top: 1px solid #344a3230; white-space: pre-wrap; font-size: .93rem; line-height: 1.45; max-height: 11rem; overflow: auto }
   .row-meta .peer-badge { color: #824715; font-weight: 650 }
   @media (max-width: 720px) { .share-counts { margin-left: 0 } .review { margin: 0 0 14px } }
   .layout { display: grid; grid-template-columns: clamp(235px, 22vw, 306px) minmax(0, 1fr); gap: clamp(20px, 3.4vw, 60px); max-width: 1540px; margin: auto; padding: clamp(22px, 3.1vw, 48px) clamp(18px, 4vw, 66px) 60px }
@@ -105,7 +104,8 @@
   .availability { margin: 18px 0 0; padding: 15px 18px; background: #e9efdF; border: 1px solid #cad6c1; border-radius: 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px }
   .availability dt { font-size: .78rem; font-weight: 650; color: #47624e }
   .availability dd { margin: 4px 0 0; font-size: .95rem; line-height: 1.35 }
-  .draft-comments { margin-top: 18px; padding: 2px 0 2px 15px; border-left: 3px solid var(--accent) }
+  .notes { margin: 0 0 20px } .notes textarea { font-size: 1rem; min-height: 66px; max-height: 45vh; field-sizing: content } .notes .small-note { margin: 5px 0 0 }
+  .draft-comments { margin-top: 12px; padding: 2px 0 2px 15px; border-left: 3px solid var(--accent) }
   .draft-comments h3 { margin: 0; font-size: .8rem; color: var(--muted) }
   .draft-comments p { margin: 5px 0 0; font-size: .95rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere }
   .artwork { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: clamp(10px,1.6vw,24px) }
@@ -242,6 +242,11 @@
       <div class="detail-actions"><button id="rename" type="button" class="btn">Rename</button><button id="edit" type="button" class="btn main">Edit draft</button></div>
     </div>
     <dl class="meta-strip"><div><dt>Rarity</dt><dd id="pet-rarity"></dd></div><div><dt>Home pack</dt><dd id="pet-packs"></dd></div><div><dt>Crown Event</dt><dd id="pet-event"></dd></div></dl>
+    <section class="notes" aria-label="Notes">
+      <label class="field-label">Notes<textarea class="edit-input" id="my-note" rows="2" maxlength="10000" placeholder="Type a note for both of you…" dir="auto" aria-describedby="note-hint"></textarea></label>
+      <p class="small-note" id="note-hint"></p>
+      <div class="draft-comments" id="friend-note" hidden><h3>Friend’s note</h3><p id="friend-note-text" dir="auto"></p></div>
+    </section>
     <section id="comparison" class="review" aria-label="Compare drafts" hidden>
       <article id="my-draft" hidden></article>
       <article id="peer-draft" hidden></article>
@@ -251,7 +256,6 @@
       <figure class="art-tile illustration"><figcaption class="tile-head">Collection illustration</figcaption><div class="art-mat" id="illustration-mat"></div></figure>
     </div>
     <dl id="availability" class="availability" hidden><div><dt>During the event</dt><dd id="during"></dd></div><div><dt>After the event</dt><dd id="after"></dd></div></dl>
-    <section class="draft-comments" id="comments-section" hidden><h3>Draft comments</h3><p id="pet-comments" dir="auto"></p></section>
     <p class="small-note" id="viewer-hint">Drafts stay in this browser. Open your personal link to see shared drafts.</p>
     <p class="small-note"><button type="button" class="link-btn" id="paste">Paste my personal link</button> <span id="offline-note"></span></p>
   </section>
@@ -268,7 +272,7 @@
     <label class="field-filter"><input id="edit-crown" type="checkbox" aria-describedby="draft-availability">Include in the Crown Event</label>
     <p class="small-note" id="draft-availability" aria-live="polite"></p>
   </div>
-  <label class="field-label">Comments (optional)<textarea class="edit-input" id="edit-comments" rows="3" placeholder="Add instructions for this pet…" dir="auto"></textarea></label>
+  <label class="field-label">Notes (optional)<textarea class="edit-input" id="edit-comments" rows="3" placeholder="Type a note for both of you…" dir="auto"></textarea></label>
   <p class="small-note" id="editor-hint">Drafts stay in this browser. Use your personal link to share your choices.</p>
   <div class="dialog-actions"><button class="link-btn" id="revert" type="button" hidden>Restore catalog entry</button><button class="btn" id="cancel" type="button">Cancel</button><button class="btn main" type="submit">Save draft</button></div>
 </form></dialog>
@@ -548,9 +552,6 @@
     const event = !draft.crown ? 'Outside event' : /crown/i.test(draft.rarity) ? 'Crown Event only, then ' + home : 'Crown Event included';
     card.append(element('h3','',label),element('div','draft-name',draft.name),
       element('div','draft-meta',[draft.rarity || 'Unassigned',home,event].join(' · ')));
-    const note = element('p','draft-note',draft.comments || 'No comments yet.');
-    note.dir = 'auto';
-    card.append(note);
   }
   function showDetail() {
     const found = selected != null && records.has(selected);
@@ -568,8 +569,7 @@
     byId('pet-aliases').textContent = aliases.length ? 'Also listed as ' + aliases.join(' · ') : '';
     byId('pet-rarity').textContent = pet.rarity || 'Unassigned';
     byId('pet-packs').textContent = packLabel(pet.packs) || 'Unassigned';
-    byId('comments-section').hidden = shared || !pet.comments;
-    byId('pet-comments').textContent = pet.comments;
+    showNotes(pet);
     if (shared) {
       byId('comparison').hidden = !drafts.has(selected) && !peerDrafts.has(selected);
       showDraftCard('my-draft','Your draft',drafts.get(selected));
@@ -595,6 +595,7 @@
   }
   function choose(id,scroll = false) {
     if (id == null) return;
+    if (id !== selected && saveNote()) render();
     if (leftover && id !== selected) { droppedAt = Date.now(); selected = id; render(); scroll ||= 'list'; }
     selected = id;
     const roster = byId('roster');
@@ -620,6 +621,7 @@
   let leftover = false; // whether the open pet no longer fits the filters
   let droppedAt = 0; // when such a pet last left the list, which moves up the rows below it
   function render(stay = selected) {
+    if (noted && noted.id !== stay) saveNote();
     const query = fold(byId('search').value);
     const rarity = byId('rarity-filter').value;
     const pack = byId('pack-filter').value;
@@ -645,22 +647,23 @@
     byId('count').textContent = matches.length - (leftover ? 1 : 0) + (filtered ? ' of ' + catalog.length : '') + (catalog.length === 1 ? ' pet' : ' pets');
     byId('clear').hidden = !filtered;
     byId('no-matches').hidden = matches.length > 0;
+    const before = [...roster.children];
     const rows = visible.map((p,i) => {
-      const row = element('div','pet-row');
+      const row = before[i]?.dataset.id === p.id ? before[i] : element('div','pet-row');
+      const meta = [p.rarity,p.crown && 'Crown Event',drafts.has(p.id) && (shared ? 'Yours' : 'Draft'),peerDrafts.has(p.id) && 'Friend',(p.comments || peerDrafts.get(p.id)?.comments) && 'Note'].filter(Boolean);
+      const look = JSON.stringify([p.name,meta]);
+      if (row.dataset.look === look) return row; // left alone: replacing it could swallow a click that is under way
       row.id = 'roster-pet-' + i;
       row.dataset.id = p.id;
+      row.dataset.look = look;
       row.setAttribute('role','option');
       row.setAttribute('aria-selected','false');
-      row.append(element('strong','',p.name));
-      const meta = element('div','row-meta');
-      if (p.rarity) meta.append(element('span','',p.rarity));
-      if (p.crown) meta.append(element('span','','Crown Event'));
-      if (drafts.has(p.id)) meta.append(element('span','',shared ? 'Yours' : 'Draft'));
-      if (peerDrafts.has(p.id)) meta.append(element('span','peer-badge','Friend'));
-      if (meta.children.length) row.append(meta);
+      const line = element('div','row-meta');
+      line.append(...meta.map(text => element('span',text === 'Friend' ? 'peer-badge' : '',text)));
+      row.replaceChildren(element('strong','',p.name),...meta.length ? [line] : []);
       return row;
     });
-    roster.replaceChildren(...rows);
+    if (rows.length !== before.length || rows.some((row,i) => row !== before[i])) roster.replaceChildren(...rows);
     byId('search').setAttribute('aria-expanded',String(matches.length > 0));
     if (!matches.includes(selected)) selected = matches[0] ?? null;
     if (selected !== null) choose(selected);
@@ -751,6 +754,35 @@
     const away = () => { if (byId('toast').contains(document.activeElement)) toastTimer = setTimeout(away,8000); else byId('toast').hidden = true; };
     toastTimer = setTimeout(away,8000);
   }
+  // The note of the open pet. It saves itself: a moment after the last key, and at once when the pet or the page is left.
+  let noted = null, noteTimer = 0; // noted: the pet whose note is being typed, as it was when that began
+  const tellNote = text => { byId('note-hint').textContent = text + (shared ? 'Your friend sees this too.' : 'Only in this browser until you paste your personal link.'); };
+  function showNotes(pet) {
+    const box = byId('my-note'), friends = peerDrafts.get(pet.id)?.comments.trim() ?? '';
+    if (!noted) { // never under the fingers of someone who is typing
+      if (box.value.trim() !== pet.comments.trim()) box.value = pet.comments;
+      if (box.dataset.pet !== pet.id) tellNote('');
+    }
+    box.dataset.pet = pet.id;
+    byId('friend-note').hidden = !friends;
+    byId('friend-note-text').textContent = friends;
+  }
+  function typeNote() {
+    noted ??= current(selected);
+    tellNote('Saving… ');
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { if (saveNote()) render(); },1000);
+  }
+  // Returns whether a note was being typed, so that the caller can show the pet as it is now.
+  function saveNote() {
+    clearTimeout(noteTimer);
+    if (!noted) return false;
+    const pet = noted, comments = byId('my-note').value.trim();
+    noted = null;
+    const stored = comments === pet.comments.trim() || change([[pet.id,{ comments }]],() => pet);
+    tellNote(stored ? 'Saved. ' : 'This browser is not saving notes. ');
+    return true;
+  }
   function resetFilters() {
     byId('search').value = '';
     byId('rarity-filter').value = '';
@@ -802,6 +834,7 @@
   }
   function edit() {
     if (selected == null || (shared && revision === null)) return;
+    if (saveNote()) render();
     byId('toast').hidden = true;
     editing = selected;
     const pet = opened = current(editing);
@@ -837,11 +870,11 @@
   }
   function sharingControls() {
     const known = revision !== null;
-    for (const button of [byId('edit'),byId('rename'),byId('export'),byId('sync-undo'),...byId('stars').children,...byId('packs').children]) button.disabled = !known;
+    for (const button of [byId('edit'),byId('rename'),byId('export'),byId('sync-undo'),byId('my-note'),...byId('stars').children,...byId('packs').children]) button.disabled = !known;
     byId('share-counts').textContent = known ? 'Yours ' + drafts.size + '  ·  Friend’s ' + peerDrafts.size : '';
     const count = localAdditions().length;
     byId('local-offer').hidden = !known || !count || !offerLocal;
-    byId('local-info').textContent = count + (count === 1 ? ' private draft' : ' private drafts') + ' on this device. Copy to the shared viewer with comments?';
+    byId('local-info').textContent = count + (count === 1 ? ' private draft' : ' private drafts') + ' on this device. Copy to the shared viewer with notes?';
   }
   // With a personal link, a change shows at once and waits in unsent until the service has it, also without signal or after
   // a restart. For each part of a pet, unsent has the new value (to) and the one it replaces (from). Once it went out, it also
@@ -909,7 +942,7 @@
   function tellNews() {
     keep(linkStore + '.replaced',[...replaced]);
     const names = [...replaced.keys()].map(id => current(id).name), news = [];
-    if (refused.size) news.push('Could not share the change to ' + [...refused].join(', ') + ', so it was taken back. Check the name, packs and comment length.');
+    if (refused.size) news.push('Could not share the change to ' + [...refused].join(', ') + ', so it was taken back. Check the name, packs and note length.');
     if (names.length) news.push((names.length > 3 ? names.length + ' pets' : names.join(', ')) + (names.length > 1 ? ' were' : ' was') +
       ' also changed in another tab or device. What you chose here replaced that.');
     byId('sync-notice').hidden = !news.length;
@@ -1030,8 +1063,8 @@
     byId('sharing').hidden = false;
     byId('peer-toggle').hidden = false;
     byId('paste').hidden = true;
-    byId('viewer-hint').textContent = 'Your friend sees your saved drafts and comments. Each of you can edit only your own version. The orange line under a button is your friend’s choice.';
-    byId('editor-hint').textContent = 'Saving shares this draft and its comments with your friend.';
+    byId('viewer-hint').textContent = 'Your friend sees your picks and notes. Each of you can edit only your own version. The orange line under a button is your friend’s choice.';
+    byId('editor-hint').textContent = 'Saving shares this draft and its note with your friend.';
     byId('edit-comments').maxLength = 10000;
     byId('revert').textContent = 'Remove my draft';
     byId('export').textContent = 'Export my picks';
@@ -1142,7 +1175,9 @@
   });
   const catchUp = () => { restore(); render(); };
   addEventListener('storage',event => { if (event.key?.startsWith(storageKey)) catchUp(); });
-  document.addEventListener('visibilitychange',() => { if (!document.hidden) catchUp(); });
+  document.addEventListener('visibilitychange',() => { if (document.hidden) saveNote(); else catchUp(); });
+  addEventListener('pagehide',saveNote);
+  byId('my-note').addEventListener('input',typeNote);
   selected = catalog.find(pet => pet.portrait && pet.illustration)?.id ?? catalog[0]?.id ?? null;
   restore();
   render(null);
